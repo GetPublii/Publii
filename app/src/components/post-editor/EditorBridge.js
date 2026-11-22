@@ -8,6 +8,7 @@ import wrapIframes from './../../../shared/iframe-wrapper';
 import registerTocPlugin from './plugins/toc.js';
 import registerPubliiIcons from './icons/publii-icons.js';
 import normalizeLegacyEditorConfig from './legacy-editor-config.js';
+import EditorElementsValidator from './../../helpers/editor-elements-validator';
 
 class EditorBridge {
     constructor(itemID, itemType = 'post') {
@@ -20,6 +21,7 @@ class EditorBridge {
         this.postEditorInnerDragging = false;
         this.contentImageUploading = false;
         this.imageUploadProgressView = null;
+        this.contentLoadFailed = false;
         this.init();
     }
 
@@ -89,14 +91,26 @@ class EditorBridge {
             autosave_prefix: this.getAutosavePrefix()
         });
 
-        if (window.app.wysiwygAdditionalValidElements() !== '') {
-            let additionalValidElements = window.app.wysiwygAdditionalValidElements();
-            editorConfig.extended_valid_elements = editorConfig.extended_valid_elements + ',' + additionalValidElements;
+        // Invalid entries are skipped - e.g. an invalid custom element name breaks
+        // loading of any content containing a link in HugeRTE
+        let additionalValidElements = EditorElementsValidator.parseAdditionalValidElements(window.app.wysiwygAdditionalValidElements());
+
+        if (additionalValidElements.invalid.length) {
+            console.warn('[Publii] Invalid entries in "Additional valid elements in the WYSIWYG editor" were ignored: ' + additionalValidElements.invalid.join(', '));
         }
 
-        if (window.app.wysiwygCustomElements() !== '') {
-            let customElements = window.app.wysiwygCustomElements();
-            editorConfig.custom_elements = customElements;
+        if (additionalValidElements.valid.length) {
+            editorConfig.extended_valid_elements = editorConfig.extended_valid_elements + ',' + additionalValidElements.valid.join(',');
+        }
+
+        let customElements = EditorElementsValidator.parseCustomElements(window.app.wysiwygCustomElements());
+
+        if (customElements.invalid.length) {
+            console.warn('[Publii] Invalid entries in "Custom elements available in the WYSIWYG editor" were ignored: ' + customElements.invalid.join(', '));
+        }
+
+        if (customElements.valid.length) {
+            editorConfig.custom_elements = customElements.valid.join(',');
         }
 
         // Remove style selector when there is no custom styles from the theme
@@ -596,9 +610,45 @@ class EditorBridge {
         });
     }
 
+    // When loading the initial content throws, HugeRTE stops its initialization:
+    // the editor stays empty and is never marked as initialized. Keep it that way,
+    // so triggerSave() does not overwrite the original content in the textarea,
+    // and report the problem - saving is blocked by the post editor view.
+    setupInitialLoadGuard (editor) {
+        const originalLoad = editor.load;
+
+        editor.load = (args = {}) => {
+            if (!args.initial) {
+                return originalLoad.call(editor, args);
+            }
+
+            try {
+                return originalLoad.call(editor, args);
+            } catch (error) {
+                this.contentLoadFailed = true;
+                console.error('[Publii] The WYSIWYG editor could not load the content:', error);
+
+                let body = editor.getBody();
+
+                if (body) {
+                    body.contentEditable = 'false';
+                }
+
+                window.app.showAlert({
+                    message: window.app.translate('editor.contentLoadFailed'),
+                    buttonStyle: 'danger'
+                });
+
+                // Rethrow to stop the editor initialization - see the method description
+                throw error;
+            }
+        };
+    }
+
     setupEditor(customFormats, editor) {
         let self = this;
         this.tinymceEditor = editor;
+        this.setupInitialLoadGuard(editor);
         this.addEditorButtons();
         this.setupImageFigureClassTranslation(editor);
         this.setupImageCaptionUndo(editor);

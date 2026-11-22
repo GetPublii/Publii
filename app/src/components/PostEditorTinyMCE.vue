@@ -265,6 +265,19 @@ export default {
                 return;
             }
 
+            let editorInstance = this.$refs['tinymceEditor'] && this.$refs['tinymceEditor'].editorInstance;
+
+            // The editor content could not be loaded - block saving to avoid
+            // storing an incomplete item or losing changes typed into an empty editor
+            if (!preview && editorInstance && editorInstance.contentLoadFailed) {
+                this.$bus.$emit('alert-display', {
+                    message: this.$t('editor.contentLoadFailed'),
+                    buttonStyle: 'danger'
+                });
+
+                return;
+            }
+
             hugerte.triggerSave();
             let postData = await ItemHelper.prepareItemData(newPostStatus, this.postID, this.$store, this.postData, this.itemType);
 

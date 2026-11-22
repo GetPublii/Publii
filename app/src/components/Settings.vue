@@ -2325,6 +2325,8 @@
                             :label="$t('settings.additionalValidElementsInWYSIWYGEditor')">
                             <text-area
                                 slot="field"
+                                :class="{ 'is-invalid': errors.indexOf('wysiwyg-additional-valid-elements') > -1 }"
+                                @click.native="clearErrors('wysiwyg-additional-valid-elements')"
                                 :spellcheck="false"
                                 :rows="8"
                                 v-model="advanced.editors.wysiwygAdditionalValidElements" />
@@ -2339,6 +2341,8 @@
                             :label="$t('settings.customElementsInWYSIWYGEditor')">
                             <text-area
                                 slot="field"
+                                :class="{ 'is-invalid': errors.indexOf('wysiwyg-custom-elements') > -1 }"
+                                @click.native="clearErrors('wysiwyg-custom-elements')"
                                 :spellcheck="false"
                                 :rows="8"
                                 v-model="advanced.editors.wysiwygCustomElements" />
@@ -2404,6 +2408,7 @@
 <script>
 import escapeHTML from '../helpers/escape-html.js';
 import Utils from './../helpers/utils.js';
+import EditorElementsValidator from './../helpers/editor-elements-validator.js';
 import {
     DEFAULT_WORKSPACE_ACCENT,
     normalizeWorkspaceAccent
@@ -3368,11 +3373,45 @@ export default {
                 return false;
             }
 
+            let invalidCustomElements = EditorElementsValidator.parseCustomElements(this.advanced.editors.wysiwygCustomElements).invalid;
+
+            if (invalidCustomElements.length) {
+                this.$bus.$emit('message-display', {
+                    message: this.$t('settings.invalidCustomElementsInWYSIWYGEditor', { entries: invalidCustomElements.join(', ') }),
+                    type: 'warning',
+                    lifeTime: 8
+                });
+
+                this.errors.push('wysiwyg-custom-elements');
+                this.$refs['advanced-tabs'].toggle(this.$t('settings.editors'));
+
+                return false;
+            }
+
+            let invalidAdditionalValidElements = EditorElementsValidator.parseAdditionalValidElements(this.advanced.editors.wysiwygAdditionalValidElements).invalid;
+
+            if (invalidAdditionalValidElements.length) {
+                this.$bus.$emit('message-display', {
+                    message: this.$t('settings.invalidAdditionalValidElementsInWYSIWYGEditor', { entries: invalidAdditionalValidElements.join(', ') }),
+                    type: 'warning',
+                    lifeTime: 8
+                });
+
+                this.errors.push('wysiwyg-additional-valid-elements');
+                this.$refs['advanced-tabs'].toggle(this.$t('settings.editors'));
+
+                return false;
+            }
+
             return true;
         },
         clearErrors (errorName) {
             let pos = this.errors.indexOf(errorName);
-            this.errors.splice(pos, 1);
+
+            // splice(-1, 1) would remove an unrelated error
+            if (pos > -1) {
+                this.errors.splice(pos, 1);
+            }
         },
         selectThemeUpdate () {
             this.theme = 'install-use-' + this.currentTheme.directory;
