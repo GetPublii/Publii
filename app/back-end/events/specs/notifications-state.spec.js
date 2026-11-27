@@ -13,11 +13,13 @@ describe('Notification center settings persistence', function () {
     let application;
     let handlers;
     let failWrites;
+    let passwordStorageReport;
 
     beforeEach(function () {
         base = fs.mkdtempSync(path.join(os.tmpdir(), 'publii-notification-state-'));
         handlers = new Map();
         failWrites = false;
+        passwordStorageReport = '';
 
         class MockWindow extends EventEmitter {
             constructor() {
@@ -99,6 +101,12 @@ describe('Notification center settings persistence', function () {
 
                     if (name.endsWith('/utils.js')) {
                         return Utils;
+                    }
+
+                    if (name.endsWith('/password-storage.js')) {
+                        return {
+                            getLoadErrorReport: () => passwordStorageReport
+                        };
                     }
 
                     if (name.endsWith('/context-menu-builder.js')) {
@@ -308,6 +316,16 @@ describe('Notification center settings persistence', function () {
         application.loadConfig();
         application.initWindow();
         assert.equal(application.mainWindow.initialData.removedPreviewLocation, '');
+    });
+
+    it('reports the unavailable password storage to the first window only', function () {
+        passwordStorageReport = 'Password storage is unavailable';
+
+        application.initWindow();
+        assert.equal(application.mainWindow.initialData.passwordStorageError, 'Password storage is unavailable');
+
+        application.initWindow();
+        assert.equal(application.mainWindow.initialData.passwordStorageError, '');
     });
 
     it('ignores an empty legacy preview location', function () {

@@ -173,6 +173,7 @@
             "postsProgressInfo": "Importing posts ({progress} / {total})",
             "tagsProgressInfo": "Importing tags ({progress} / {total})"
         },
+        "passwordStorageUnavailableMsg": "Publii cannot use the system password storage, so saved server passwords and tokens are unavailable and synchronization may not work. This is usually caused by security software blocking or removing an application file - reinstalling Publii may help. Please copy the details below and send them to the Publii support.",
         "quitWithoutSaving": "Close without saving"
     },
     "customHTML": {

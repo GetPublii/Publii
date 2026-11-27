@@ -99,6 +99,7 @@
             "tagsProgressInfo": "Tags importieren ({progress} / {total})",
             "menusProgressInfo": "Navigationsmenüs werden importiert ({progress} / {total})"
         },
+        "passwordStorageUnavailableMsg": "Publii kann den Passwortspeicher des Systems nicht verwenden, daher sind gespeicherte Server-Passwörter und Tokens nicht verfügbar und die Synchronisierung funktioniert möglicherweise nicht. Ursache ist meist eine Sicherheitssoftware, die eine Anwendungsdatei blockiert oder entfernt hat - eine Neuinstallation von Publii kann helfen. Bitte kopieren Sie die folgenden Details und senden Sie sie an den Publii-Support.",
         "quitWithoutSaving": "Ohne Speichern schließen"
     },
     "customHTML": {

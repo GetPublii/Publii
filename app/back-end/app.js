@@ -27,6 +27,7 @@ const openDatabase = require('./helpers/db.connection.js');
 const Site = require('./site.js');
 const Utils = require('./helpers/utils.js');
 const FileHelper = require('./helpers/file.js');
+const passwordSafeStorage = require('./helpers/password-storage.js');
 // List of the Event classes
 const EventClasses = require('./events/_modules.js');
 // Migration classes
@@ -68,6 +69,7 @@ class App {
         this.app.sitesDir = null;
         this.sitesLocationMissing = false;
         this.removedPreviewLocation = '';
+        this.passwordStorageErrorReported = false;
         this.quitRequested = false;
         this.windowsBlockingQuit = new Set(); // webContentsId of windows which refused to unload during quitting
         this.dbMap = new Map();
@@ -620,6 +622,22 @@ class App {
         return removedLocation;
     }
 
+    // The report about the unavailable password storage is handed over only once - to the first loaded window
+    consumePasswordStorageError () {
+        if (this.passwordStorageErrorReported) {
+            return '';
+        }
+
+        this.passwordStorageErrorReported = true;
+        let report = passwordSafeStorage.getLoadErrorReport();
+
+        if (report !== '') {
+            console.log('(!) ' + report);
+        }
+
+        return report;
+    }
+
     // Load additional config data
     loadAdditionalConfig () {
         // Try to get the WYSIWYG editor overrided config - wysiwyg.override.json
@@ -823,7 +841,8 @@ class App {
                 isNewWindow: isNewWindow,
                 initialSite: initialSite,
                 skipSplashScreen: skipSplashScreen,
-                removedPreviewLocation: this.consumeRemovedPreviewLocation()
+                removedPreviewLocation: this.consumeRemovedPreviewLocation(),
+                passwordStorageError: this.consumePasswordStorageError()
             };
             
             win.webContents.send('app-data-loaded', appData);

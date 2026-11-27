@@ -226,6 +226,7 @@ export default {
 
             this.showWebsite(siteToDisplay);
             this.showRemovedPreviewLocationNotice();
+            this.showPasswordStorageError();
         },
 
         // Inform once that the custom preview location configured in an older version is no longer used
@@ -243,6 +244,23 @@ export default {
                     location: escapeHTML(removedLocation)
                 }),
                 okLabel: this.$t('ui.iUnderstand')
+            });
+        },
+
+        // Report once that the system password storage cannot be used - with details which can be copied
+        showPasswordStorageError () {
+            let report = this.initialData.passwordStorageError;
+
+            if (!report || this.passwordStorageErrorShown) {
+                return;
+            }
+
+            this.passwordStorageErrorShown = true;
+            let message = this.$t('core.passwordStorageUnavailableMsg');
+
+            this.$bus.$emit('error-popup-display', {
+                errors: '<strong>' + escapeHTML(message) + '</strong><pre>' + escapeHTML(report) + '</pre>',
+                text: message + "\n\n" + report
             });
         },
 

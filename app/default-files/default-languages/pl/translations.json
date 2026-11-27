@@ -173,6 +173,7 @@
             "postsProgressInfo": "Importowanie wpisów ({progress} / {total})",
             "tagsProgressInfo": "Importowanie tagów ({progress} / {total})"
         },
+        "passwordStorageUnavailableMsg": "Publii nie może skorzystać z systemowego magazynu haseł, dlatego zapisane hasła serwerów i tokeny są niedostępne, a synchronizacja może nie działać. Zwykle przyczyną jest oprogramowanie zabezpieczające, które zablokowało lub usunęło plik aplikacji - pomóc może ponowna instalacja Publii. Skopiuj poniższe szczegóły i prześlij je do wsparcia Publii.",
         "quitWithoutSaving": "Zamknij bez zapisywania"
     },
     "customHTML": {
