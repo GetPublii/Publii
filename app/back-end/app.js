@@ -38,6 +38,9 @@ const defaultAstCurrentSiteConfig = require('./../config/AST.currentSite.config'
 // Plugins packages
 const PluginsAPI = require('./modules/plugins/plugins-api.js')
 const PreviewServer = require('./modules/preview-server/preview-server.js');
+// Identifier of the primary window - Electron persists its state under this name.
+// Window names have to be unique, so it must never be used for the additional windows.
+const MAIN_WINDOW_NAME = 'main-window';
 
 /**
  * Main app class
@@ -54,13 +57,12 @@ class App {
         this.basedir = startupSettings.basedir;
         this.appDir = path.join(this.app.getPath('documents'), 'Publii');
         this.app.appDir = this.appDir;
-        this.initPath = path.join(this.appDir, 'config', 'window-config.json');
+        this.legacyWindowConfigPath = path.join(this.appDir, 'config', 'window-config.json');
         this.appConfigPath = path.join(this.appDir, 'config', 'app-config.json');
         this.wysiwygOverridedConfigPath = path.join(this.appDir, 'config', 'wysiwyg.override.json');
         this.tinymceOverridedConfigPath = path.join(this.appDir, 'config', 'tinymce.override.json');
         this.versionData = JSON.parse(FileHelper.readFileSync(__dirname + '/builddata.json', 'utf8'));
         this.versionData.os = os.platform() === 'darwin' ? 'mac' : os.platform() === 'linux' ? 'linux' : 'win';
-        this.windowBounds = null;
         this.appConfig = null;
         this.tinymceOverridedConfig = {};
         this.tinymceOverridedConfigSource = false;
@@ -499,58 +501,7 @@ class App {
 
     // Read or create the application config
     loadConfig () {
-        // Try to get window bounds
-        try {
-            this.windowBounds = JSON.parse(FileHelper.readFileSync(this.initPath, 'utf8'));
-        } catch (e) {
-            console.log('The window-config.json file will be created');
-        }
-
-        if (!this.windowBounds) {
-            let screens = screen.getAllDisplays();
-            let width = screens[0].workAreaSize.width;
-            let height = screens[0].workAreaSize.height;
-
-            for (let i = 0; i < screens.length; i++) {
-                if (screens[i].width < width) {
-                    width = screens[i].width;
-                }
-
-                if (screens[i].height < height) {
-                    height = screens[i].height;
-                }
-            }
-
-            this.windowBounds = {
-                width: width,
-                height: height
-            };
-        } else {
-            let screens = screen.getAllDisplays();
-            let isInsideScreenBounds = false;
-
-            for (let monitor of screens) {
-                if (
-                    this.windowBounds.x >= monitor.bounds.x && 
-                    this.windowBounds.y >= monitor.bounds.y && 
-                    this.windowBounds.x + this.windowBounds.width <= monitor.bounds.x + monitor.bounds.width && 
-                    this.windowBounds.y + this.windowBounds.height <= monitor.bounds.y + monitor.bounds.height
-                ) {
-                    isInsideScreenBounds = true;
-                    break
-                }
-            }
-
-            if (!isInsideScreenBounds) {
-                let width = screens[0].workAreaSize.width;
-                let height = screens[0].workAreaSize.height;
-                
-                this.windowBounds = {
-                    width: width,
-                    height: height
-                };
-            }
-        }
+        this.removeLegacyWindowConfig();
 
         // Try to get application config
         try {
@@ -612,6 +563,16 @@ class App {
             fs.writeFileSync(this.appConfigPath, JSON.stringify(this.appConfig, null, 4), {'flags': 'w'});
         } catch (error) {
             console.log('Unable to remove the legacy preview location from the app config:', error);
+        }
+    }
+
+    // Since v.0.48.4 the position and size of the main window are persisted by Electron (windowStatePersistence),
+    // so the file used by the previous, custom implementation is not needed anymore.
+    removeLegacyWindowConfig () {
+        try {
+            fs.removeSync(this.legacyWindowConfigPath);
+        } catch (error) {
+            console.log('Unable to remove the legacy window-config.json file:', error);
         }
     }
 
@@ -869,17 +830,6 @@ class App {
             contextMenuBuilder.showPopupMenu(params);
         });
 
-        win.on('close', () => {
-            // Only the primary window keeps its position - otherwise the last closed window would always win
-            if (win !== this.mainWindow) {
-                return;
-            }
-
-            // Kept in memory too, so a window reopened from the dock shows up where the previous one was closed
-            this.windowBounds = win.getBounds();
-            fs.writeFileSync(this.initPath, JSON.stringify(this.windowBounds, null, 4), {'flags': 'w'});
-        });
-
         win.on('closed', () => {
             if (win === this.mainWindow) {
                 this.mainWindow = null;
@@ -906,28 +856,18 @@ class App {
 
     // Create the first (main) window
     initWindow (skipSplashScreen = false) {
-        let bounds = Object.assign({}, this.windowBounds);
-
-        // Detect case when Publii was displayed on external display which is now unavailable
-        let displays = screen.getAllDisplays();
-        let externalDisplay = displays.find((display) => {
-            return display.bounds.x !== 0 || display.bounds.y !== 0;
+        // Only the primary window keeps its position and size - otherwise the last closed window would always win.
+        // Electron restores them (adapted to the currently available displays) and saves every change on its own.
+        // The work area size of the primary display is used only when there is no persisted state yet.
+        let workAreaSize = screen.getPrimaryDisplay().workAreaSize;
+        let windowParams = this._buildWindowParams({
+            name: MAIN_WINDOW_NAME,
+            windowStatePersistence: true,
+            width: workAreaSize.width,
+            height: workAreaSize.height
         });
 
-        if (
-            !externalDisplay &&
-            (
-                bounds.x < 0 ||
-                bounds.x > screen.getPrimaryDisplay().workAreaSize.width ||
-                bounds.y < 0 ||
-                bounds.y > screen.getPrimaryDisplay().workAreaSize.height
-            )
-        ) {
-            bounds.x = 0;
-            bounds.y = 0;
-        }
-
-        this.mainWindow = this._createWindow(this._buildWindowParams(bounds), { skipSplashScreen });
+        this.mainWindow = this._createWindow(windowParams, { skipSplashScreen });
         this.windowManager.registerWindow(this.mainWindow);
     }
 

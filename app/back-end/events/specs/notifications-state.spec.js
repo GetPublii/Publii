@@ -10,6 +10,7 @@ const defaultConfig = require('../../../config/AST.app.config.js');
 
 describe('Notification center settings persistence', function () {
     let base;
+    let App;
     let application;
     let handlers;
     let failWrites;
@@ -22,8 +23,9 @@ describe('Notification center settings persistence', function () {
         passwordStorageReport = '';
 
         class MockWindow extends EventEmitter {
-            constructor() {
+            constructor(options) {
                 super();
+                this.options = options;
                 this.webContents = new EventEmitter();
                 this.webContents.setWindowOpenHandler = () => {};
                 this.webContents.setZoomFactor = () => {};
@@ -41,6 +43,7 @@ describe('Notification center settings persistence', function () {
         const fileAPI = {
             readFileSync: fs.readFileSync,
             lstatSync: fs.lstatSync,
+            removeSync: fs.removeSync,
             writeFileSync(...args) {
                 if (failWrites) {
                     throw new Error('Simulated write failure');
@@ -73,12 +76,15 @@ describe('Notification center settings persistence', function () {
                             },
                             BrowserWindow: MockWindow,
                             screen: {
-                                getAllDisplays() {
-                                    return [{
+                                getPrimaryDisplay() {
+                                    return {
                                         bounds: { x: 0, y: 0, width: 1920, height: 1080 },
-                                        workAreaSize: { width: 1920, height: 1080 }
-                                    }];
+                                        workAreaSize: { width: 1920, height: 1050 }
+                                    };
                                 }
+                            },
+                            nativeTheme: {
+                                shouldUseDarkColors: false
                             }
                         };
                     }
@@ -121,12 +127,12 @@ describe('Notification center settings persistence', function () {
             return context.module.exports;
         }
 
-        const App = load('../../app.js');
+        App = load('../../app.js');
         const AppEvents = load('../app.js');
         application = Object.create(App.prototype);
         Object.assign(application, {
             appConfigPath: path.join(base, 'app-config.json'),
-            initPath: path.join(base, 'window-config.json'),
+            legacyWindowConfigPath: path.join(base, 'window-config.json'),
             basedir: base,
             windowManager: {
                 getAllWindows: () => [],
@@ -139,7 +145,6 @@ describe('Notification center settings persistence', function () {
                 this.mainWindow.webContents.emit('did-finish-load');
             }
         });
-        fs.writeJsonSync(application.initPath, { x: 0, y: 0, width: 1200, height: 800 });
         fs.writeJsonSync(application.appConfigPath, {
             notificationsStatus: 'rejected',
             language: 'en-gb',
@@ -279,22 +284,46 @@ describe('Notification center settings persistence', function () {
         assert.deepEqual([closes, quits], [2, 1]);
     });
 
-    it('saves the window position only for the primary window', function () {
-        let primaryWindow = application._createWindow({});
-        let secondaryWindow = application._createWindow({}, { isNewWindow: true });
-        let initialBounds = { x: 0, y: 0, width: 1200, height: 800 };
-        let primaryBounds = { x: 10, y: 20, width: 1300, height: 800 };
+    it('lets Electron persist the state of the primary window only', function () {
+        let registeredWindows = [];
+        let originalGetSystemVersion = process.getSystemVersion;
 
-        application.mainWindow = primaryWindow;
-        primaryWindow.getBounds = () => primaryBounds;
-        secondaryWindow.getBounds = () => ({ x: 500, y: 500, width: 900, height: 700 });
+        application.windowManager.registerWindow = win => registeredWindows.push(win);
+        // Provided by Electron only - the window params use it on macOS
+        process.getSystemVersion = () => '15.0.0';
 
-        secondaryWindow.emit('close');
-        assert.deepEqual(fs.readJsonSync(application.initPath), initialBounds);
+        try {
+            App.prototype.initWindow.call(application);
+            application.openNewWindow();
+        } finally {
+            if (originalGetSystemVersion) {
+                process.getSystemVersion = originalGetSystemVersion;
+            } else {
+                delete process.getSystemVersion;
+            }
+        }
 
-        primaryWindow.emit('close');
-        assert.deepEqual(fs.readJsonSync(application.initPath), primaryBounds);
-        assert.equal(application.windowBounds, primaryBounds);
+        let [primaryOptions, secondaryOptions] = registeredWindows.map(win => win.options);
+
+        assert.equal(primaryOptions.name, 'main-window');
+        assert.equal(primaryOptions.windowStatePersistence, true);
+        // Used only before Electron has persisted any state
+        assert.equal(primaryOptions.width, 1920);
+        assert.equal(primaryOptions.height, 1050);
+
+        // Window names have to be unique, so additional windows cannot get the name of the primary one
+        assert.equal('name' in secondaryOptions, false);
+        assert.equal('windowStatePersistence' in secondaryOptions, false);
+    });
+
+    it('removes the window config file of the previous implementation', function () {
+        fs.writeJsonSync(application.legacyWindowConfigPath, { x: 0, y: 0, width: 1200, height: 800 });
+
+        application.loadConfig();
+
+        assert.equal(fs.existsSync(application.legacyWindowConfigPath), false);
+        // A missing file is not an error
+        assert.doesNotThrow(() => application.loadConfig());
     });
 
     it('drops the legacy preview location and reports it to the first window only', function () {
