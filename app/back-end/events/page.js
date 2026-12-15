@@ -151,7 +151,7 @@ class PageEvents {
 
         // Update pages hierarchy during post conversion
         ipcMain.on('app-pages-hierarchy-update', (event, conversionData) => {
-            if (!conversionData || !isValidDirSegment(conversionData.siteName)) {
+            if (!conversionData || !isValidDirSegment(conversionData.siteName) || !Array.isArray(conversionData.postIDs)) {
                 return;
             }
 
@@ -161,7 +161,23 @@ class PageEvents {
                 return;
             }
 
-            let pagesHierarchy = JSON.parse(FileHelper.readFileSync(pagesFile, { encoding: 'utf8' }));
+            // pages.config.json does not exist until the first page hierarchy save,
+            // e.g. when a post is converted to a page in a site without any pages
+            let pagesHierarchy = [];
+
+            if (fs.existsSync(pagesFile)) {
+                try {
+                    pagesHierarchy = JSON.parse(FileHelper.readFileSync(pagesFile, { encoding: 'utf8' }));
+                } catch (e) {
+                    // Do not overwrite an unreadable hierarchy file
+                    console.log('[PAGES HIERARCHY] Unable to parse pages.config.json - skipping update:', e.message);
+                    return;
+                }
+            }
+
+            if (!Array.isArray(pagesHierarchy)) {
+                pagesHierarchy = [];
+            }
 
             for (let i = 0; i < conversionData.postIDs.length; i++) {
                 pagesHierarchy.push({
