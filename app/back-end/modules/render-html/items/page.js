@@ -113,10 +113,12 @@ class PageItem {
     }
 
     setInternalLinks() {
-        let pageText = this.renderer.cachedItems.pages[this.pageID].text;
-        let pageExcerpt = this.renderer.cachedItems.pages[this.pageID].excerpt;
-        this.renderer.cachedItems.pages[this.pageID].text = ContentHelper.setInternalLinks(pageText, this.renderer);
-        this.renderer.cachedItems.pages[this.pageID].excerpt = ContentHelper.setInternalLinks(pageExcerpt, this.renderer);
+        let page = this.renderer.cachedItems.pages[this.pageID];
+        page.text = ContentHelper.setInternalLinks(page.text, this.renderer);
+        page.excerpt = ContentHelper.setInternalLinks(page.excerpt, this.renderer);
+
+        // Author was copied into the page before the internal links could be resolved (#2770)
+        ContentHelper.setInternalLinksInAuthor(page.author, this.renderer);
     }
 
     setHierarchyLinks() {

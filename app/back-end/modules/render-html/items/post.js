@@ -166,10 +166,20 @@ class PostItem {
     }
 
     setInternalLinks() {
-        let postText = this.renderer.cachedItems.posts[this.postID].text;
-        let postExcerpt = this.renderer.cachedItems.posts[this.postID].excerpt;
-        this.renderer.cachedItems.posts[this.postID].text = ContentHelper.setInternalLinks(postText, this.renderer);
-        this.renderer.cachedItems.posts[this.postID].excerpt = ContentHelper.setInternalLinks(postExcerpt, this.renderer);
+        let post = this.renderer.cachedItems.posts[this.postID];
+        post.text = ContentHelper.setInternalLinks(post.text, this.renderer);
+        post.excerpt = ContentHelper.setInternalLinks(post.excerpt, this.renderer);
+
+        // Author and tags were copied into the post before the internal links could be resolved (#2770)
+        ContentHelper.setInternalLinksInAuthor(post.author, this.renderer);
+
+        for (let tagsKey of ['tags', 'hiddenTags']) {
+            if (Array.isArray(post[tagsKey])) {
+                post[tagsKey].forEach(tag => ContentHelper.setInternalLinksInTag(tag, this.renderer));
+            }
+        }
+
+        ContentHelper.setInternalLinksInTag(post.mainTag, this.renderer);
     }
 
     setPostViewConfig(config) {

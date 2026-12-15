@@ -618,31 +618,11 @@ class RendererCache {
         let tagIDs = Object.keys(this.renderer.cachedItems.tags);
 
         for (let i = 0; i < authorIDs.length; i++) {
-            let authorID = authorIDs[i];
-
-            if (typeof this.renderer.cachedItems.authors[authorID].description === 'string') {
-                let description =  this.renderer.cachedItems.authors[authorID].description;
-                this.renderer.cachedItems.authors[authorID].description = ContentHelper.setInternalLinks(description, this.renderer);
-            }
-
-            if (typeof this.renderer.cachedItems.authors[authorID].authorViewConfig === 'object') {
-                let viewConfig = this.renderer.cachedItems.authors[authorID].authorViewConfig;
-                this.renderer.cachedItems.authors[authorID].authorViewConfig = ContentHelper.setInternalLinksInObject(viewConfig, this.renderer);
-            }
+            ContentHelper.setInternalLinksInAuthor(this.renderer.cachedItems.authors[authorIDs[i]], this.renderer);
         }
 
         for (let i = 0; i < tagIDs.length; i++) {
-            let tagID = tagIDs[i];
-
-            if (typeof this.renderer.cachedItems.tags[tagID].description === 'string') {
-                let description =  this.renderer.cachedItems.tags[tagID].description;
-                this.renderer.cachedItems.tags[tagID].description = ContentHelper.setInternalLinks(description, this.renderer);
-            }
-
-            if (typeof this.renderer.cachedItems.tags[tagID].tagViewConfig === 'object') {
-                let viewConfig = this.renderer.cachedItems.tags[tagID].tagViewConfig;
-                this.renderer.cachedItems.tags[tagID].tagViewConfig = ContentHelper.setInternalLinksInObject(viewConfig, this.renderer);
-            }
+            ContentHelper.setInternalLinksInTag(this.renderer.cachedItems.tags[tagIDs[i]], this.renderer);
         }
     }
 }

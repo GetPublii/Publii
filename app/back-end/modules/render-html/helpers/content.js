@@ -549,6 +549,54 @@ class ContentHelper {
     }
 
     /**
+     * Resolves internal links in the description and view config of an author.
+     * Used for the cached author and for its copies stored in posts and pages
+     *
+     * @param author
+     * @param renderer
+     * @returns {*} - the same author object with resolved internal links
+     */
+    static setInternalLinksInAuthor(author, renderer) {
+        if (!author || typeof author !== 'object') {
+            return author;
+        }
+
+        if (typeof author.description === 'string') {
+            author.description = ContentHelper.setInternalLinks(author.description, renderer);
+        }
+
+        if (author.authorViewConfig && typeof author.authorViewConfig === 'object') {
+            author.authorViewConfig = ContentHelper.setInternalLinksInObject(author.authorViewConfig, renderer);
+        }
+
+        return author;
+    }
+
+    /**
+     * Resolves internal links in the description and view config of a tag.
+     * Used for the cached tag and for its copies stored in posts
+     *
+     * @param tag
+     * @param renderer
+     * @returns {*} - the same tag object with resolved internal links
+     */
+    static setInternalLinksInTag(tag, renderer) {
+        if (!tag || typeof tag !== 'object') {
+            return tag;
+        }
+
+        if (typeof tag.description === 'string') {
+            tag.description = ContentHelper.setInternalLinks(tag.description, renderer);
+        }
+
+        if (tag.tagViewConfig && typeof tag.tagViewConfig === 'object') {
+            tag.tagViewConfig = ContentHelper.setInternalLinksInObject(tag.tagViewConfig, renderer);
+        }
+
+        return tag;
+    }
+
+    /**
      * Prepares internal links in the text
      *
      * @param text
