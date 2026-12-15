@@ -39,10 +39,10 @@
   "keywords": [],
   "devDependencies": {
     "css-loader": "6.8.1",
-    "electron": "43.8.7",
+    "electron": "45.7.0",
     "electron-builder": "26.15.3",
     "mocha": "10.2.0",
-    "node-abi": "4.35.0",
+    "node-abi": "4.43.0",
     "node-gyp": "12.2.0",
     "postcss": "8.4.31",
     "vue-loader": "15.11.1",
@@ -53,7 +53,7 @@
   },
   "build": {
     "appId": "com.tidycustoms.publii",
-    "electronVersion": "43.8.7",
+    "electronVersion": "45.7.0",
     "productName": "Publii",
     "copyright": "Copyright (C) 2016-2026 TidyCustoms. All rights reserved.",
     "asar": true,
@@ -112,7 +112,7 @@
       ],
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
-      "minimumSystemVersion": "12.0"
+      "minimumSystemVersion": "13.0"
     },
     "nsis": {
       "oneClick": true,
