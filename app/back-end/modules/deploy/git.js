@@ -100,9 +100,12 @@ class Git {
         }, 15000);
 
         try {
+            // Deployment pushes to the repository, so ask for the push capabilities - reading
+            // a public repository does not require credentials and would accept an invalid token
             await gitClient.getRemoteInfo({
                 http,
                 url,
+                forPush: true,
                 onAuth: () => authObject,
                 onAuthFailure: () => {
                     sendResult('app-deploy-test-error', {
@@ -117,8 +120,7 @@ class Git {
                 }
             });
 
-            // Public repositories respond without asking for credentials,
-            // so onAuthSuccess is never called in that case
+            // Servers which respond without asking for credentials never call onAuthSuccess
             sendResult('app-deploy-test-success');
         } catch (e) {
             console.log('Cannot connect to the git repository: ', e);

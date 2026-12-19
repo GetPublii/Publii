@@ -35,6 +35,8 @@ class TemplateHelper {
         // Queue of HTML files waiting for the async compression - see writeHTMLFile()
         this.pendingWrites = Promise.resolve();
         this.pendingWriteErrors = [];
+        // Latest queue entry of every HTML file waiting for the compression
+        this.queuedHTMLFiles = new Map();
     }
 
     /*
@@ -312,21 +314,49 @@ class TemplateHelper {
     }
 
     /*
-     * Writes the output HTML file. Without compression the file is written immediately.
-     * With compression enabled the write is queued (the minifier is async) - the queue
-     * is processed sequentially to keep the order of writes, and the caller has to
-     * await flushPendingWrites() before the written files are used.
+     * Writes the output HTML file. The file is always written immediately, so it exists
+     * on the disk as soon as this method returns. With compression enabled the file is
+     * additionally queued for the compression (the minifier is async), and the caller
+     * has to await flushPendingWrites() before the final (compressed) files are used.
      * Directories must be created by the caller before this method is called.
      */
     writeHTMLFile(filePath, content) {
-        if (!this.siteConfig.advanced.htmlCompression) {
-            fs.writeFileSync(filePath, content, 'utf8');
-            return;
+        fs.writeFileSync(filePath, content, 'utf8');
+
+        if (this.siteConfig.advanced.htmlCompression) {
+            this.queueHTMLCompression(filePath);
         }
+    }
+
+    /*
+     * Queues the HTML file for the compression - the queue is processed sequentially:
+     * the file is read, compressed and overwritten.
+     * Only the path is queued - queueing the content would keep the HTML of all files
+     * rendered in the given step in the memory until the queue is flushed.
+     */
+    queueHTMLCompression(filePath) {
+        // When a file is written more than once, only its latest queue entry compresses it
+        let queueEntry = {};
+        this.queuedHTMLFiles.set(filePath, queueEntry);
 
         this.pendingWrites = this.pendingWrites.then(async () => {
-            let compressedContent = await this.compressHTML(content);
-            fs.writeFileSync(filePath, compressedContent, 'utf8');
+            if (this.queuedHTMLFiles.get(filePath) !== queueEntry) {
+                return;
+            }
+
+            let html = FileHelper.readFileSync(filePath, 'utf8');
+            let compressedHTML = await this.compressHTML(html);
+
+            // The file has been written again during the compression - leave it to the newer queue entry
+            if (this.queuedHTMLFiles.get(filePath) !== queueEntry) {
+                return;
+            }
+
+            this.queuedHTMLFiles.delete(filePath);
+
+            if (compressedHTML !== html) {
+                fs.writeFileSync(filePath, compressedHTML, 'utf8');
+            }
         }).catch(e => {
             // Collected and re-thrown in flushPendingWrites() - the queue itself never rejects
             this.pendingWriteErrors.push(e);
@@ -334,8 +364,8 @@ class TemplateHelper {
     }
 
     /*
-     * Waits until all queued HTML files are written to the disk.
-     * Re-throws the first write error (if any occurred)
+     * Waits until all queued HTML files are compressed.
+     * Re-throws the first error (if any occurred)
      */
     async flushPendingWrites() {
         if (!this.pendingWrites) {

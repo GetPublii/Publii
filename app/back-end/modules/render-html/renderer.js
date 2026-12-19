@@ -261,9 +261,10 @@ class Renderer {
             this.generateFrontpage();
             this.sendProgress(20, 'Generating posts');
             this.generatePosts();
-            // With HTML compression enabled files are written asynchronously - flush after
-            // each bigger step to limit the memory usage and to have all files on the disk
-            // before they are read (sitemap, relative URLs, afterRender plugins)
+            // With HTML compression enabled files are compressed asynchronously after being
+            // written - flush after each bigger step to keep the progress in sync with the real
+            // work and to have all files in their final form before they are read (sitemap,
+            // relative URLs, afterRender plugins)
             await this.templateHelper.flushPendingWrites();
             this.sendProgress(50, 'Generating pages');
             this.generatePages();
