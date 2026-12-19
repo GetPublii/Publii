@@ -1,6 +1,6 @@
 const ImageConversion = require('../../../../shared/image-conversion.js');
 const path = require('path');
-const sizeOf = require('image-size');
+const sizeOf = require('../../../helpers/image-size.js');
 const URLHelper = require('./../helpers/url');
 const ContentHelper = require('./../helpers/content');
 const UtilsHelper = require('./../../../helpers/utils');

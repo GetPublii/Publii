@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const sizeOf = require('image-size');
+const sizeOf = require('./image-size.js');
 const sharpQueue = require('./sharp-queue.js');
 const napiImageQueue = require('./napi-image-queue.js');
 const NativeImageQueue = require('./native-image-queue.js');

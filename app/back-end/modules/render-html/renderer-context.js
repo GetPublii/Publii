@@ -7,7 +7,7 @@ const URLHelper = require('./helpers/url');
 const normalizePath = require('normalize-path');
 const RendererCache = require('./renderer-cache');
 const RendererHelpers = require('./helpers/helpers.js');
-const sizeOf = require('image-size');
+const sizeOf = require('../../helpers/image-size.js');
 
 /*
  * Class used create global context variables

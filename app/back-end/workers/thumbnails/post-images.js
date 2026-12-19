@@ -1,6 +1,6 @@
 const Image = require('./../../image.js');
 const normalizePath = require('normalize-path');
-const sizeOf = require('image-size');
+const sizeOf = require('../../helpers/image-size.js');
 const fs = require('fs');
 const path = require('path');
 const validateImageUpload = require('../../helpers/validate-image-upload.js');

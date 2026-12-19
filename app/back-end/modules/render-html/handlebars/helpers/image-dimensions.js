@@ -1,5 +1,5 @@
 const Handlebars = require('handlebars');
-const sizeOf = require('image-size');
+const sizeOf = require('../../../../helpers/image-size.js');
 const path = require('path');
 const normalizePath = require('normalize-path');
 

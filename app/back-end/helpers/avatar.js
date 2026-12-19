@@ -1,4 +1,4 @@
-const sizeOf = require('image-size');
+const sizeOf = require('./image-size.js');
 
 class AvatarHelper {
     /*
