@@ -8,6 +8,7 @@ const http = require('isomorphic-git/http/node')
 const passwordSafeStorage = require('./../../helpers/password-storage.js');
 const slug = require('./../../helpers/slug');
 const stripTags = require('striptags');
+const GIT_ADD_CHUNK_SIZE = 100;
 
 class Git {
     constructor(deploymentInstance = false) {
@@ -58,7 +59,6 @@ class Git {
     }
 
     async testConnection(app, deploymentConfig, siteName, uuid, sender) {
-        this.waitForTimeout = true;
         let account = slug(siteName);
         let username = deploymentConfig.git.user;
         let password = deploymentConfig.git.password;
@@ -77,16 +77,26 @@ class Git {
             password
         };
 
-        let timeoutCheck = setTimeout(function () {
-            if(this.waitForTimeout === true) {
-                sender.send('app-deploy-test-error', {
-                    message: {
-                        translation: 'core.server.requestTimeout'
-                    }
-                });
+        // Only the first result (success, error or timeout) is sent to the UI
+        let resultSent = false;
+        let timeoutCheck = null;
 
-                this.waitForTimeout = false;
+        const sendResult = (channel, ...args) => {
+            if (resultSent) {
+                return;
             }
+
+            resultSent = true;
+            clearTimeout(timeoutCheck);
+            sender.send(channel, ...args);
+        };
+
+        timeoutCheck = setTimeout(() => {
+            sendResult('app-deploy-test-error', {
+                message: {
+                    translation: 'core.server.requestTimeout'
+                }
+            });
         }, 15000);
 
         try {
@@ -95,30 +105,30 @@ class Git {
                 url,
                 onAuth: () => authObject,
                 onAuthFailure: () => {
-                    sender.send('app-deploy-test-error', {
+                    sendResult('app-deploy-test-error', {
                         noAdditionalMessage: true,
                         message: {
                             translation: 'core.server.tokenOrServerAddressInvalid'
                         }
                     });
-                    this.waitForTimeout = false;
-                    clearTimeout(timeoutCheck);
                 },
                 onAuthSuccess: () => {
-                    sender.send('app-deploy-test-success');
-                    this.waitForTimeout = false;
-                    clearTimeout(timeoutCheck);
+                    sendResult('app-deploy-test-success');
                 }
             });
+
+            // Public repositories respond without asking for credentials,
+            // so onAuthSuccess is never called in that case
+            sendResult('app-deploy-test-success');
         } catch (e) {
             console.log('Cannot connect to the git repository: ', e);
 
             if (e.data && e.data.response) {
-                sender.send('app-deploy-test-error', {
+                sendResult('app-deploy-test-error', {
                     message: stripTags((e.data.response).toString())
                 });
             } else {
-                sender.send('app-deploy-test-error', {
+                sendResult('app-deploy-test-error', {
                     message: stripTags((e).toString())
                 });
             }
@@ -239,7 +249,7 @@ class Git {
         } catch (err) {
             console.log(`[${ new Date().toUTCString() }] ERROR: ${err}`);
 
-            if (err.toString().indexOf('MergeNotSupportedError') > -1) {
+            if (err && (err.code === 'MergeNotSupportedError' || err.code === 'MergeConflictError')) {
                 return 'merge-error';
             }
         }
@@ -256,23 +266,32 @@ class Git {
                 password: this.password
             };
 
-            await gitClient.statusMatrix(repo).then((status) =>
-                Promise.all(
-                    status.map(([filepath, , worktreeStatus]) => {
-                        if (filepath.substr(-9) === '.DS_Store' || filepath.substr(-9) === 'Thumbs.db') {
-                            console.log('[i] Git debug: skip system files');
-                        } else {
-                            if (worktreeStatus) {
-                                gitClient.add({ ...repo, filepath });
-                                console.log('[i] Git debug: add = ', filepath);
-                            } else { 
-                                gitClient.remove({ ...repo, filepath });
-                                console.log('[i] Git debug: remove = ', filepath);
-                            }
-                        }
-                    })
-                )
-            );
+            const status = await gitClient.statusMatrix(repo);
+            const filesToAdd = [];
+            const filesToRemove = [];
+
+            for (const [filepath, , worktreeStatus] of status) {
+                if (filepath.substr(-9) === '.DS_Store' || filepath.substr(-9) === 'Thumbs.db') {
+                    console.log('[i] Git debug: skip system files');
+                } else if (worktreeStatus) {
+                    filesToAdd.push(filepath);
+                    console.log('[i] Git debug: add = ', filepath);
+                } else {
+                    filesToRemove.push(filepath);
+                    console.log('[i] Git debug: remove = ', filepath);
+                }
+            }
+
+            // Each add() call reads and rewrites the whole index, so files are
+            // added in chunks - one index write per chunk, while the number of
+            // files read concurrently (and kept in memory) stays limited
+            for (let i = 0; i < filesToAdd.length; i += GIT_ADD_CHUNK_SIZE) {
+                await gitClient.add({ ...repo, filepath: filesToAdd.slice(i, i + GIT_ADD_CHUNK_SIZE) });
+            }
+
+            if (filesToRemove.length) {
+                await gitClient.remove({ ...repo, filepath: filesToRemove });
+            }
 
             console.log('[i] Git debug: git add done');
 
