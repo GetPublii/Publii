@@ -1,4 +1,20 @@
 {
+    "acorn": {
+        "versions": [
+            "8.19.2"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/acornjs/acorn",
+        "licenseFile": "node_modules/acorn/LICENSE"
+    },
+    "anynum": {
+        "versions": [
+            "1.0.1"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/NaturalIntelligence/anynum",
+        "licenseFile": "node_modules/anynum/LICENSE"
+    },
     "asn1": {
         "versions": [
             "0.2.6"
@@ -14,22 +30,6 @@
         "license": "MIT",
         "homepage": "https://github.com/rogierschouten/async-lock",
         "licenseFile": "node_modules/async-lock/LICENSE"
-    },
-    "available-typed-arrays": {
-        "versions": [
-            "1.0.7"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/inspect-js/available-typed-arrays#readme",
-        "licenseFile": "node_modules/available-typed-arrays/LICENSE"
-    },
-    "await-to-js": {
-        "versions": [
-            "3.0.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/scopsy/await-to-js#readme",
-        "licenseFile": "node_modules/await-to-js/LICENSE"
     },
     "b4a": {
         "versions": [
@@ -87,9 +87,17 @@
         "homepage": "https://github.com/holepunchto/bare-url",
         "licenseFile": "node_modules/bare-url/LICENSE"
     },
+    "base64-js": {
+        "versions": [
+            "1.5.1"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/beatgammit/base64-js",
+        "licenseFile": "node_modules/base64-js/LICENSE"
+    },
     "basic-ftp": {
         "versions": [
-            "6.0.1"
+            "6.2.6"
         ],
         "license": "MIT",
         "homepage": "https://github.com/patrickjuchli/basic-ftp",
@@ -103,13 +111,29 @@
         "homepage": "https://github.com/joyent/node-bcrypt-pbkdf",
         "licenseFile": "node_modules/bcrypt-pbkdf/LICENSE"
     },
+    "boolbase": {
+        "versions": [
+            "1.0.0"
+        ],
+        "license": "ISC",
+        "homepage": "https://github.com/fb55/boolbase",
+        "licenseFile": "licenses/boolbase/license.txt"
+    },
     "@borewit/text-codec": {
         "versions": [
-            "0.2.2"
+            "0.2.3"
         ],
         "license": "MIT",
         "homepage": "https://github.com/Borewit/text-codec",
         "licenseFile": "node_modules/@borewit/text-codec/LICENSE.txt"
+    },
+    "buffer": {
+        "versions": [
+            "6.0.3"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/feross/buffer",
+        "licenseFile": "node_modules/buffer/LICENSE"
     },
     "buffer-from": {
         "versions": [
@@ -127,52 +151,12 @@
         "homepage": "http://github.com/mscdex/buildcheck",
         "licenseFile": "node_modules/buildcheck/LICENSE"
     },
-    "call-bind": {
-        "versions": [
-            "1.0.8"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/call-bind#readme",
-        "licenseFile": "node_modules/call-bind/LICENSE"
-    },
-    "call-bind-apply-helpers": {
-        "versions": [
-            "1.0.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/call-bind-apply-helpers#readme",
-        "licenseFile": "node_modules/call-bind-apply-helpers/LICENSE"
-    },
-    "call-bound": {
-        "versions": [
-            "1.0.4"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/call-bound#readme",
-        "licenseFile": "node_modules/call-bound/LICENSE"
-    },
-    "camel-case": {
-        "versions": [
-            "3.0.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/blakeembrey/camel-case",
-        "licenseFile": "node_modules/camel-case/LICENSE"
-    },
     "chromium": {
         "license": "BSD-3-Clause",
         "homepage": "https://www.chromium.org/",
         "licenseFile": "licenses/LICENSES.chromium.html",
         "openExternally": true,
         "vendor": true
-    },
-    "clean-css": {
-        "versions": [
-            "4.2.4"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/jakubpawlowicz/clean-css",
-        "licenseFile": "node_modules/html-minifier/node_modules/clean-css/LICENSE"
     },
     "clean-git-ref": {
         "versions": [
@@ -216,7 +200,9 @@
     },
     "commander": {
         "versions": [
-            "2.20.3"
+            "2.20.3",
+            "11.1.0",
+            "15.1.0"
         ],
         "license": "MIT",
         "homepage": "https://github.com/tj/commander.js",
@@ -246,13 +232,13 @@
         "homepage": "http://github.com/maxogden/concat-stream",
         "licenseFile": "node_modules/concat-stream/LICENSE"
     },
-    "core-util-is": {
+    "cpu-features": {
         "versions": [
-            "1.0.3"
+            "0.0.10"
         ],
         "license": "MIT",
-        "homepage": "https://github.com/isaacs/core-util-is",
-        "licenseFile": "node_modules/core-util-is/LICENSE"
+        "homepage": "https://github.com/mscdex/cpu-features",
+        "licenseFile": "node_modules/cpu-features/LICENSE"
     },
     "crc-32": {
         "versions": [
@@ -261,6 +247,39 @@
         "license": "Apache-2.0",
         "homepage": "https://sheetjs.com/",
         "licenseFile": "node_modules/crc-32/LICENSE"
+    },
+    "css-select": {
+        "versions": [
+            "6.0.0"
+        ],
+        "license": "BSD-2-Clause",
+        "homepage": "https://github.com/fb55/css-select",
+        "licenseFile": "node_modules/css-select/LICENSE"
+    },
+    "css-tree": {
+        "versions": [
+            "2.2.1",
+            "3.2.1"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/csstree/csstree",
+        "licenseFile": "node_modules/css-tree/LICENSE"
+    },
+    "css-what": {
+        "versions": [
+            "8.1.0"
+        ],
+        "license": "BSD-2-Clause",
+        "homepage": "https://github.com/fb55/css-what",
+        "licenseFile": "node_modules/css-what/LICENSE"
+    },
+    "csso": {
+        "versions": [
+            "5.0.5"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/css/csso",
+        "licenseFile": "node_modules/csso/LICENSE"
     },
     "debug": {
         "versions": [
@@ -277,14 +296,6 @@
         "license": "MIT",
         "homepage": "https://github.com/sindresorhus/decompress-response",
         "licenseFile": "node_modules/decompress-response/license"
-    },
-    "define-data-property": {
-        "versions": [
-            "1.1.4"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/define-data-property#readme",
-        "licenseFile": "node_modules/define-data-property/LICENSE"
     },
     "detect-libc": {
         "versions": [
@@ -304,27 +315,51 @@
     },
     "dom-iterator": {
         "versions": [
-            "1.0.0"
+            "1.0.2"
         ],
         "license": "MIT",
         "homepage": "https://github.com/MatthewMueller/dom-iterator",
         "licenseFile": "licenses/dom-iterator/license.txt"
     },
+    "dom-serializer": {
+        "versions": [
+            "2.0.0"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/cheeriojs/dom-serializer",
+        "licenseFile": "node_modules/dom-serializer/LICENSE"
+    },
+    "domelementtype": {
+        "versions": [
+            "2.3.0"
+        ],
+        "license": "BSD-2-Clause",
+        "homepage": "https://github.com/fb55/domelementtype",
+        "licenseFile": "node_modules/domelementtype/LICENSE"
+    },
+    "domhandler": {
+        "versions": [
+            "5.0.3"
+        ],
+        "license": "BSD-2-Clause",
+        "homepage": "https://github.com/fb55/domhandler",
+        "licenseFile": "node_modules/domhandler/LICENSE"
+    },
     "dompurify": {
         "versions": [
-            "3.4.17"
+            "3.5.1"
         ],
         "license": "(MPL-2.0 OR Apache-2.0)",
         "homepage": "https://github.com/cure53/DOMPurify",
         "licenseFile": "node_modules/dompurify/LICENSE"
     },
-    "dunder-proto": {
+    "domutils": {
         "versions": [
-            "1.0.1"
+            "3.2.2"
         ],
-        "license": "MIT",
-        "homepage": "https://github.com/es-shims/dunder-proto#readme",
-        "licenseFile": "node_modules/dunder-proto/LICENSE"
+        "license": "BSD-2-Clause",
+        "homepage": "https://github.com/fb55/domutils",
+        "licenseFile": "node_modules/domutils/LICENSE"
     },
     "easymde": {
         "versions": [
@@ -350,35 +385,13 @@
     },
     "entities": {
         "versions": [
-            "6.0.1"
+            "4.5.0",
+            "6.0.1",
+            "9.0.0"
         ],
         "license": "BSD-2-Clause",
         "homepage": "https://github.com/fb55/entities",
         "licenseFile": "node_modules/entities/LICENSE"
-    },
-    "es-define-property": {
-        "versions": [
-            "1.0.1"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/es-define-property#readme",
-        "licenseFile": "node_modules/es-define-property/LICENSE"
-    },
-    "es-errors": {
-        "versions": [
-            "1.3.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/es-errors#readme",
-        "licenseFile": "node_modules/es-errors/LICENSE"
-    },
-    "es-object-atoms": {
-        "versions": [
-            "1.1.1"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/es-object-atoms#readme",
-        "licenseFile": "node_modules/es-object-atoms/LICENSE"
     },
     "escape-html": {
         "versions": [
@@ -422,7 +435,7 @@
     },
     "fast-xml-builder": {
         "versions": [
-            "1.2.0"
+            "1.3.2"
         ],
         "license": "MIT",
         "homepage": "https://github.com/NaturalIntelligence/fast-xml-builder",
@@ -430,7 +443,7 @@
     },
     "fast-xml-parser": {
         "versions": [
-            "5.8.0"
+            "5.12.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/NaturalIntelligence/fast-xml-parser",
@@ -452,7 +465,7 @@
     },
     "file-type": {
         "versions": [
-            "21.3.4"
+            "22.4.0"
         ],
         "license": "MIT",
         "homepage": "https://github.com/sindresorhus/file-type",
@@ -460,19 +473,11 @@
     },
     "follow-redirects": {
         "versions": [
-            "1.15.5"
+            "1.16.3"
         ],
         "license": "MIT",
         "homepage": "https://github.com/follow-redirects/follow-redirects",
-        "licenseFile": "node_modules/image-downloader/node_modules/follow-redirects/LICENSE"
-    },
-    "for-each": {
-        "versions": [
-            "0.3.5"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/Raynos/for-each",
-        "licenseFile": "node_modules/for-each/LICENSE"
+        "licenseFile": "node_modules/follow-redirects/LICENSE"
     },
     "fs-extra": {
         "versions": [
@@ -481,46 +486,6 @@
         "license": "MIT",
         "homepage": "https://github.com/jprichardson/node-fs-extra",
         "licenseFile": "node_modules/fs-extra/LICENSE"
-    },
-    "ftp": {
-        "versions": [
-            "0.3.10"
-        ],
-        "license": "MIT",
-        "homepage": "http://github.com/mscdex/node-ftp",
-        "licenseFile": "node_modules/ftp/LICENSE"
-    },
-    "function-bind": {
-        "versions": [
-            "1.1.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/Raynos/function-bind",
-        "licenseFile": "node_modules/function-bind/LICENSE"
-    },
-    "get-intrinsic": {
-        "versions": [
-            "1.3.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/get-intrinsic#readme",
-        "licenseFile": "node_modules/get-intrinsic/LICENSE"
-    },
-    "get-proto": {
-        "versions": [
-            "1.0.1"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/get-proto#readme",
-        "licenseFile": "node_modules/get-proto/LICENSE"
-    },
-    "gopd": {
-        "versions": [
-            "1.2.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/gopd#readme",
-        "licenseFile": "node_modules/gopd/LICENSE"
     },
     "graceful-fs": {
         "versions": [
@@ -538,46 +503,6 @@
         "homepage": "https://handlebarsjs.com/",
         "licenseFile": "node_modules/handlebars/LICENSE"
     },
-    "has-property-descriptors": {
-        "versions": [
-            "1.0.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/inspect-js/has-property-descriptors#readme",
-        "licenseFile": "node_modules/has-property-descriptors/LICENSE"
-    },
-    "has-symbols": {
-        "versions": [
-            "1.1.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/has-symbols#readme",
-        "licenseFile": "node_modules/has-symbols/LICENSE"
-    },
-    "has-tostringtag": {
-        "versions": [
-            "1.0.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/inspect-js/has-tostringtag#readme",
-        "licenseFile": "node_modules/has-tostringtag/LICENSE"
-    },
-    "hasown": {
-        "versions": [
-            "2.0.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/inspect-js/hasOwn#readme",
-        "licenseFile": "node_modules/hasown/LICENSE"
-    },
-    "he": {
-        "versions": [
-            "1.2.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://mths.be/he",
-        "licenseFile": "node_modules/he/LICENSE-MIT.txt"
-    },
     "html-entities": {
         "versions": [
             "2.6.0"
@@ -588,11 +513,11 @@
     },
     "html-minifier": {
         "versions": [
-            "4.0.0"
+            "5.5.3"
         ],
         "license": "MIT",
-        "homepage": "https://kangax.github.io/html-minifier/",
-        "licenseFile": "node_modules/html-minifier/LICENSE"
+        "homepage": "https://htmlminifier.org/",
+        "licenseFile": "node_modules/html-minifier/LICENSE.txt"
     },
     "hugerte": {
         "license": "MIT",
@@ -618,7 +543,7 @@
     },
     "image-downloader": {
         "versions": [
-            "4.3.0"
+            "4.3.1"
         ],
         "license": "MIT",
         "homepage": "https://gitlab.com/demsking/image-downloader",
@@ -626,10 +551,10 @@
     },
     "image-size": {
         "versions": [
-            "1.2.1"
+            "2.4.0"
         ],
         "license": "MIT",
-        "homepage": "https://github.com/image-size/image-size",
+        "homepage": "https://codeberg.org/image-size/image-size",
         "licenseFile": "node_modules/image-size/LICENSE"
     },
     "@img/colour": {
@@ -648,14 +573,6 @@
         "homepage": "https://github.com/isaacs/inherits",
         "licenseFile": "node_modules/inherits/LICENSE"
     },
-    "is-callable": {
-        "versions": [
-            "1.2.7"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/inspect-js/is-callable",
-        "licenseFile": "node_modules/is-callable/LICENSE"
-    },
     "is-extendable": {
         "versions": [
             "0.1.1"
@@ -664,22 +581,13 @@
         "homepage": "https://github.com/jonschlinkert/is-extendable",
         "licenseFile": "node_modules/is-extendable/LICENSE"
     },
-    "is-typed-array": {
+    "is-unsafe": {
         "versions": [
-            "1.1.15"
+            "2.0.3"
         ],
         "license": "MIT",
-        "homepage": "https://github.com/inspect-js/is-typed-array",
-        "licenseFile": "node_modules/is-typed-array/LICENSE"
-    },
-    "isarray": {
-        "versions": [
-            "0.0.1",
-            "2.0.5"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/juliangruber/isarray",
-        "licenseFile": "node_modules/to-buffer/node_modules/isarray/LICENSE"
+        "homepage": "https://github.com/NaturalIntelligence/is-unsafe",
+        "licenseFile": "node_modules/is-unsafe/LICENSE"
     },
     "isbinaryfile": {
         "versions": [
@@ -691,7 +599,7 @@
     },
     "isomorphic-git": {
         "versions": [
-            "1.33.1"
+            "1.45.14"
         ],
         "license": "MIT",
         "homepage": "https://isomorphic-git.org/",
@@ -699,7 +607,7 @@
     },
     "@jimp/core": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
@@ -707,15 +615,23 @@
     },
     "@jimp/file-ops": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
         "licenseFile": "node_modules/@jimp/file-ops/LICENSE"
     },
+    "@jimp/jpeg-js": {
+        "versions": [
+            "2.3.1"
+        ],
+        "license": "BSD-3-Clause AND Apache-2.0 AND IJG",
+        "homepage": "https://github.com/jimp-dev/jimp",
+        "licenseFile": "node_modules/@jimp/jpeg-js/LICENSE"
+    },
     "@jimp/js-jpeg": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
@@ -723,7 +639,7 @@
     },
     "@jimp/js-png": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
@@ -731,7 +647,7 @@
     },
     "@jimp/plugin-cover": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
@@ -739,7 +655,7 @@
     },
     "@jimp/plugin-crop": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
@@ -747,15 +663,23 @@
     },
     "@jimp/plugin-resize": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
         "licenseFile": "node_modules/@jimp/plugin-resize/LICENSE"
     },
+    "@jimp/pngjs": {
+        "versions": [
+            "2.3.1"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/jimp-dev/jimp",
+        "licenseFile": "node_modules/@jimp/pngjs/LICENSE"
+    },
     "@jimp/types": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
@@ -763,25 +687,57 @@
     },
     "@jimp/utils": {
         "versions": [
-            "1.6.1"
+            "2.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/jimp-dev/jimp",
         "licenseFile": "node_modules/@jimp/utils/LICENSE"
-    },
-    "jpeg-js": {
-        "versions": [
-            "0.4.4"
-        ],
-        "license": "BSD-3-Clause",
-        "homepage": "https://github.com/eugeneware/jpeg-js",
-        "licenseFile": "node_modules/jpeg-js/LICENSE"
     },
     "jquery": {
         "license": "MIT",
         "homepage": "http://jquery.com/",
         "licenseFile": "licenses/jquery/license.txt",
         "vendor": true
+    },
+    "@jridgewell/gen-mapping": {
+        "versions": [
+            "0.3.13"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/jridgewell/sourcemaps/tree/main/packages/gen-mapping",
+        "licenseFile": "node_modules/@jridgewell/gen-mapping/LICENSE"
+    },
+    "@jridgewell/resolve-uri": {
+        "versions": [
+            "3.1.3"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/jridgewell/resolve-uri",
+        "licenseFile": "node_modules/@jridgewell/resolve-uri/LICENSE"
+    },
+    "@jridgewell/source-map": {
+        "versions": [
+            "0.3.11"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/jridgewell/sourcemaps/tree/main/packages/source-map",
+        "licenseFile": "node_modules/@jridgewell/source-map/LICENSE"
+    },
+    "@jridgewell/sourcemap-codec": {
+        "versions": [
+            "1.6.0"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/jridgewell/sourcemaps/tree/main/packages/sourcemap-codec",
+        "licenseFile": "node_modules/@jridgewell/sourcemap-codec/LICENSE"
+    },
+    "@jridgewell/trace-mapping": {
+        "versions": [
+            "0.3.31"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/jridgewell/sourcemaps/tree/main/packages/trace-mapping",
+        "licenseFile": "node_modules/@jridgewell/trace-mapping/LICENSE"
     },
     "jsonfile": {
         "versions": [
@@ -835,14 +791,6 @@
         "homepage": "https://lodash.com/",
         "licenseFile": "node_modules/lodash.throttle/LICENSE"
     },
-    "lower-case": {
-        "versions": [
-            "1.1.4"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/blakeembrey/lower-case",
-        "licenseFile": "node_modules/lower-case/LICENSE"
-    },
     "lucide": {
         "license": "ISC",
         "homepage": "https://lucide.dev/",
@@ -866,13 +814,14 @@
         "homepage": "https://github.com/shuhei/material-colors",
         "licenseFile": "node_modules/material-colors/LICENSE"
     },
-    "math-intrinsics": {
+    "mdn-data": {
         "versions": [
-            "1.1.0"
+            "2.0.28",
+            "2.27.1"
         ],
-        "license": "MIT",
-        "homepage": "https://github.com/es-shims/math-intrinsics#readme",
-        "licenseFile": "node_modules/math-intrinsics/LICENSE"
+        "license": "CC0-1.0",
+        "homepage": "https://developer.mozilla.org",
+        "licenseFile": "node_modules/mdn-data/LICENSE"
     },
     "mime": {
         "versions": [
@@ -954,17 +903,9 @@
         "homepage": "https://github.com/suguru03/neo-async",
         "licenseFile": "node_modules/neo-async/LICENSE"
     },
-    "no-case": {
-        "versions": [
-            "2.3.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/blakeembrey/no-case",
-        "licenseFile": "node_modules/no-case/LICENSE"
-    },
     "@nodable/entities": {
         "versions": [
-            "2.1.0"
+            "3.1.0"
         ],
         "license": "MIT",
         "homepage": "https://github.com/nodable/val-parsers",
@@ -984,6 +925,14 @@
         "licenseFile": "licenses/normalize.css/license.txt",
         "vendor": true
     },
+    "nth-check": {
+        "versions": [
+            "2.1.1"
+        ],
+        "license": "BSD-2-Clause",
+        "homepage": "https://github.com/fb55/nth-check",
+        "licenseFile": "node_modules/nth-check/LICENSE"
+    },
     "once": {
         "versions": [
             "1.4.0"
@@ -1000,14 +949,6 @@
         "homepage": "https://github.com/nodeca/pako",
         "licenseFile": "node_modules/pako/LICENSE"
     },
-    "param-case": {
-        "versions": [
-            "2.1.1"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/blakeembrey/param-case",
-        "licenseFile": "node_modules/param-case/LICENSE"
-    },
     "parse5": {
         "versions": [
             "7.3.0"
@@ -1016,21 +957,21 @@
         "homepage": "https://parse5.js.org",
         "licenseFile": "node_modules/parse5/LICENSE"
     },
-    "path-browserify": {
-        "versions": [
-            "1.0.1"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/browserify/path-browserify",
-        "licenseFile": "node_modules/path-browserify/LICENSE"
-    },
     "path-expression-matcher": {
         "versions": [
-            "1.5.0"
+            "1.6.2"
         ],
         "license": "MIT",
         "homepage": "https://github.com/NaturalIntelligence/path-expression-matcher#readme",
         "licenseFile": "node_modules/path-expression-matcher/LICENSE"
+    },
+    "picocolors": {
+        "versions": [
+            "1.1.1"
+        ],
+        "license": "ISC",
+        "homepage": "https://github.com/alexeyraspopov/picocolors",
+        "licenseFile": "node_modules/picocolors/LICENSE"
     },
     "pify": {
         "versions": [
@@ -1039,22 +980,6 @@
         "license": "MIT",
         "homepage": "https://github.com/sindresorhus/pify",
         "licenseFile": "node_modules/pify/license"
-    },
-    "pngjs": {
-        "versions": [
-            "7.0.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/lukeapage/pngjs",
-        "licenseFile": "node_modules/pngjs/LICENSE"
-    },
-    "possible-typed-array-names": {
-        "versions": [
-            "1.1.0"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/possible-typed-array-names#readme",
-        "licenseFile": "node_modules/possible-typed-array-names/LICENSE"
     },
     "prismjs": {
         "versions": [
@@ -1072,30 +997,13 @@
         "homepage": "https://github.com/mafintosh/pump",
         "licenseFile": "node_modules/pump/LICENSE"
     },
-    "queue": {
-        "versions": [
-            "6.0.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/jessetane/queue",
-        "licenseFile": "node_modules/queue/LICENSE"
-    },
     "readable-stream": {
         "versions": [
-            "1.1.14",
             "3.6.2"
         ],
         "license": "MIT",
         "homepage": "https://github.com/nodejs/readable-stream",
         "licenseFile": "node_modules/readable-stream/LICENSE"
-    },
-    "relateurl": {
-        "versions": [
-            "0.2.7"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/stevenvachon/relateurl",
-        "licenseFile": "node_modules/relateurl/license"
     },
     "safe-buffer": {
         "versions": [
@@ -1113,29 +1021,21 @@
         "homepage": "https://github.com/ChALkeR/safer-buffer",
         "licenseFile": "node_modules/safer-buffer/LICENSE"
     },
+    "sax": {
+        "versions": [
+            "1.6.1"
+        ],
+        "license": "BlueOak-1.0.0",
+        "homepage": "https://github.com/isaacs/sax-js",
+        "licenseFile": "node_modules/sax/LICENSE.md"
+    },
     "semver": {
         "versions": [
-            "7.8.5"
+            "7.8.6"
         ],
         "license": "ISC",
         "homepage": "https://github.com/npm/node-semver",
         "licenseFile": "node_modules/semver/LICENSE"
-    },
-    "set-function-length": {
-        "versions": [
-            "1.2.2"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/ljharb/set-function-length#readme",
-        "licenseFile": "node_modules/set-function-length/LICENSE"
-    },
-    "sha.js": {
-        "versions": [
-            "2.4.12"
-        ],
-        "license": "(MIT AND BSD-3-Clause)",
-        "homepage": "https://github.com/crypto-browserify/sha.js",
-        "licenseFile": "node_modules/sha.js/LICENSE"
     },
     "sharp": {
         "versions": [
@@ -1185,6 +1085,22 @@
         "homepage": "https://github.com/mozilla/source-map",
         "licenseFile": "node_modules/source-map/LICENSE"
     },
+    "source-map-js": {
+        "versions": [
+            "1.3.0"
+        ],
+        "license": "BSD-3-Clause",
+        "homepage": "https://github.com/7rulnik/source-map-js",
+        "licenseFile": "node_modules/source-map-js/LICENSE"
+    },
+    "source-map-support": {
+        "versions": [
+            "0.5.21"
+        ],
+        "license": "MIT",
+        "homepage": "https://github.com/evanw/node-source-map-support",
+        "licenseFile": "node_modules/source-map-support/LICENSE.md"
+    },
     "sqlstring": {
         "versions": [
             "2.3.3"
@@ -1219,7 +1135,6 @@
     },
     "string_decoder": {
         "versions": [
-            "0.10.31",
             "1.3.0"
         ],
         "license": "MIT",
@@ -1236,7 +1151,7 @@
     },
     "strnum": {
         "versions": [
-            "2.3.0"
+            "2.5.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/NaturalIntelligence/strnum",
@@ -1244,11 +1159,19 @@
     },
     "strtok3": {
         "versions": [
-            "10.3.5"
+            "10.10.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/Borewit/strtok3",
         "licenseFile": "node_modules/strtok3/LICENSE.txt"
+    },
+    "svgo": {
+        "versions": [
+            "4.1.0"
+        ],
+        "license": "MIT",
+        "homepage": "https://svgo.dev",
+        "licenseFile": "node_modules/svgo/LICENSE"
     },
     "tabler-icons": {
         "license": "MIT",
@@ -1272,6 +1195,14 @@
         "homepage": "https://github.com/mafintosh/tar-stream",
         "licenseFile": "node_modules/tar-fs/node_modules/tar-stream/LICENSE"
     },
+    "terser": {
+        "versions": [
+            "5.51.4"
+        ],
+        "license": "BSD-2-Clause",
+        "homepage": "https://terser.org",
+        "licenseFile": "node_modules/terser/LICENSE"
+    },
     "text-decoder": {
         "versions": [
             "1.2.3"
@@ -1288,17 +1219,9 @@
         "homepage": "https://github.com/bgrins/TinyColor",
         "licenseFile": "node_modules/tinycolor2/LICENSE"
     },
-    "to-buffer": {
-        "versions": [
-            "1.2.1"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/browserify/to-buffer",
-        "licenseFile": "node_modules/to-buffer/LICENSE"
-    },
     "token-types": {
         "versions": [
-            "6.1.2"
+            "6.2.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/Borewit/token-types",
@@ -1306,7 +1229,7 @@
     },
     "@tokenizer/inflate": {
         "versions": [
-            "0.4.1"
+            "0.6.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/Borewit/tokenizer-inflate",
@@ -1314,11 +1237,11 @@
     },
     "@tokenizer/token": {
         "versions": [
-            "0.3.0"
+            "1.0.0"
         ],
         "license": "MIT",
         "homepage": "https://github.com/Borewit/tokenizer-token",
-        "licenseFile": "licenses/@tokenizer/token/license.txt"
+        "licenseFile": "node_modules/@tokenizer/token/LICENSE.txt"
     },
     "transliteration": {
         "license": "MIT",
@@ -1333,14 +1256,6 @@
         "license": "Unlicense",
         "homepage": "https://tweetnacl.js.org",
         "licenseFile": "node_modules/tweetnacl/LICENSE"
-    },
-    "typed-array-buffer": {
-        "versions": [
-            "1.0.3"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/inspect-js/typed-array-buffer#readme",
-        "licenseFile": "node_modules/typed-array-buffer/LICENSE"
     },
     "typedarray": {
         "versions": [
@@ -1408,7 +1323,7 @@
     },
     "uint8array-extras": {
         "versions": [
-            "1.5.0"
+            "1.6.0"
         ],
         "license": "MIT",
         "homepage": "https://github.com/sindresorhus/uint8array-extras",
@@ -1438,14 +1353,6 @@
         "homepage": "https://github.com/RyanZim/universalify#readme",
         "licenseFile": "node_modules/universalify/LICENSE"
     },
-    "upper-case": {
-        "versions": [
-            "1.1.3"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/blakeembrey/upper-case",
-        "licenseFile": "node_modules/upper-case/LICENSE"
-    },
     "util-deprecate": {
         "versions": [
             "1.0.2"
@@ -1472,7 +1379,7 @@
     },
     "vue-i18n": {
         "versions": [
-            "8.24.2"
+            "8.28.2"
         ],
         "license": "MIT",
         "homepage": "https://github.com/kazupon/vue-i18n#readme",
@@ -1526,14 +1433,6 @@
         "homepage": "https://github.com/GoogleChromeLabs/wasm-feature-detect",
         "licenseFile": "node_modules/wasm-feature-detect/LICENSE"
     },
-    "which-typed-array": {
-        "versions": [
-            "1.1.19"
-        ],
-        "license": "MIT",
-        "homepage": "https://github.com/inspect-js/which-typed-array",
-        "licenseFile": "node_modules/which-typed-array/LICENSE"
-    },
     "wordwrap": {
         "versions": [
             "1.0.0"
@@ -1552,23 +1451,15 @@
     },
     "xml-naming": {
         "versions": [
-            "0.1.0"
+            "0.3.1"
         ],
         "license": "MIT",
         "homepage": "https://github.com/NaturalIntelligence/xml-naming",
-        "licenseFile": "licenses/xml-naming/license.txt"
-    },
-    "xregexp": {
-        "versions": [
-            "2.0.0"
-        ],
-        "license": "MIT",
-        "homepage": "http://xregexp.com/",
-        "licenseFile": "licenses/xregexp/license.txt"
+        "licenseFile": "node_modules/xml-naming/LICENSE"
     },
     "zod": {
         "versions": [
-            "3.25.76"
+            "4.6.7"
         ],
         "license": "MIT",
         "homepage": "https://zod.dev",
