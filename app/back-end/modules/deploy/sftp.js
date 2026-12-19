@@ -83,7 +83,7 @@ class SFTP {
             message: 'app-connection-in-progress'
         });
 
-        this.connection.connect(connectionSettings).then(() => {
+        this.connection.connect(connectionSettings).then(async () => {
             waitForTimeout = false;
 
             process.send({
@@ -91,6 +91,8 @@ class SFTP {
                 message: 'app-connection-success'
             });
 
+            this.deployment.outputDir = await this.resolveRemoteDir(this.connection, this.deployment.outputDir);
+            console.log(`[${ new Date().toUTCString() }] Remote directory: ${this.deployment.outputDir}`);
             this.downloadFilesList();
         }).catch(err => {
             console.log(`[${ new Date().toUTCString() }] ERR (1): ${err}`);
@@ -120,6 +122,41 @@ class SFTP {
                 }, 1000);
             }
         }, 15000);
+    }
+
+    /**
+     * Resolves the configured remote path to an absolute path.
+     *
+     * Local file paths of nested files start with a slash (e.g. "/assets/css/main.css"),
+     * so an empty or relative remote path would make them absolute and point them
+     * to the server root. Relative paths (and "~") are resolved against the directory
+     * the SFTP session starts in (usually the user's home directory) - the same way
+     * as other SFTP clients do it.
+     */
+    async resolveRemoteDir(client, configuredPath) {
+        let remotePath = typeof configuredPath === 'string' ? configuredPath : '';
+
+        if (remotePath.indexOf('/') === 0) {
+            return remotePath;
+        }
+
+        try {
+            let homeDir = await client.realPath('.');
+
+            if (remotePath === '~') {
+                return homeDir;
+            }
+
+            if (remotePath.indexOf('~/') === 0) {
+                remotePath = remotePath.substr(2);
+            }
+
+            return path.posix.join(homeDir, remotePath);
+        } catch (err) {
+            // Fallback to the previous behaviour - let the server resolve the path
+            console.log(`[${ new Date().toUTCString() }] Unable to resolve remote directory: ${err}`);
+            return remotePath;
+        }
     }
 
     downloadFilesList() {
@@ -387,73 +424,59 @@ class SFTP {
         }
 
         let testFilePath = normalizePath(path.join(app.sitesDir, siteName, 'input', 'publii.test'));
+        let timedOut = false;
 
-        client.connect(connectionSettings).then(() => {
-            return client.list('/');
-        }).then(data => {
-            fs.writeFileSync(testFilePath, 'It is a test file. You can remove it.');
-
-            client.put(
-                testFilePath,
-                normalizePath(path.join(deploymentConfig.path, 'publii.test'))
-            ).then(() => { 
-                client.chmod(normalizePath(path.join(deploymentConfig.path, 'publii.test')), 0o644).then(() => {
-                    client.delete(
-                        normalizePath(path.join(deploymentConfig.path, 'publii.test'))
-                    ).then(() => {
-                        sender.send('app-deploy-test-success');
-                        
-                        if (fs.existsSync(testFilePath)) {
-                            fs.unlinkSync(testFilePath);
-                        }
-    
-                        client.end().catch(err => console.log('SFTP session end error'));
-                    }).catch(() => {
-                        sender.send('app-deploy-test-write-error');
-                        
-                        if (fs.existsSync(testFilePath)) {
-                            fs.unlinkSync(testFilePath);
-                        }
-    
-                        client.end().catch(err => console.log('SFTP session end error'));
-                    });
-                }).catch(err => {
-                    sender.send('app-deploy-test-write-error');
-                   
-                    if (fs.existsSync(testFilePath)) {
-                        fs.unlinkSync(testFilePath);
-                    }
-    
-                    client.end().catch(err => console.log('SFTP session end error'));
-                });
-            }).catch(err => {
-                sender.send('app-deploy-test-write-error');
-               
-                if (fs.existsSync(testFilePath)) {
-                    fs.unlinkSync(testFilePath);
-                }
-
-                client.end().catch(err => console.log('SFTP session end error'));
-            });
-
-            waitForTimeout = false;
-            sender.send('app-deploy-test-success');
-        }).catch(err => {
-            console.log(`[${ new Date().toUTCString() }] ${err}`);
-
-            if(waitForTimeout) {
-                waitForTimeout = false;
-                client.end().catch(err => console.log('SFTP session end error'));
-                sender.send('app-deploy-test-error');
-            }
-        });
-
-        setTimeout(function() {
+        let timeoutHandler = setTimeout(function() {
             if(waitForTimeout === true) {
+                timedOut = true;
                 client.end().catch(err => console.log('SFTP session end error'));
                 sender.send('app-deploy-test-error');
             }
         }, 15000);
+
+        try {
+            await client.connect(connectionSettings);
+        } catch (err) {
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
+
+            if (waitForTimeout) {
+                waitForTimeout = false;
+                clearTimeout(timeoutHandler);
+                client.end().catch(err => console.log('SFTP session end error'));
+                sender.send('app-deploy-test-error');
+            }
+
+            return;
+        }
+
+        if (timedOut) {
+            client.end().catch(err => console.log('SFTP session end error'));
+            return;
+        }
+
+        waitForTimeout = false;
+        clearTimeout(timeoutHandler);
+
+        let remoteDir = await this.resolveRemoteDir(client, deploymentConfig.path);
+        let remoteTestFilePath = normalizePath(path.join(remoteDir, 'publii.test'));
+
+        try {
+            fs.writeFileSync(testFilePath, 'It is a test file. You can remove it.');
+            await client.put(testFilePath, remoteTestFilePath);
+            await client.chmod(remoteTestFilePath, 0o644);
+            await client.delete(remoteTestFilePath);
+            sender.send('app-deploy-test-success');
+        } catch (err) {
+            console.log(`[${ new Date().toUTCString() }] ERROR TEST FILE: ${remoteTestFilePath}`);
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
+            sender.send('app-deploy-test-write-error');
+        }
+
+        if (fs.existsSync(testFilePath)) {
+            fs.unlinkSync(testFilePath);
+        }
+
+        client.end().catch(err => console.log('SFTP session end error'));
     }
 }
 
