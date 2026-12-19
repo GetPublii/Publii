@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
+const { createRequire } = require('node:module');
 const Vue = require('../../../node_modules/vue');
 const compiler = require('../../../../node_modules/vue-template-compiler');
 const sharp = require('../../../node_modules/sharp');
@@ -14,7 +15,10 @@ const components = path.resolve(__dirname, '..');
 const uploaderSource = fs.readFileSync(path.join(components, 'basic-elements/ImageUpload.vue'), 'utf8');
 const parsedUploader = compiler.parseComponent(uploaderSource);
 const compiledUploader = compiler.compile(parsedUploader.template.content);
-const workerSource = fs.readFileSync(path.resolve(components, '../../back-end/workers/thumbnails/post-images.js'), 'utf8');
+const workerPath = path.resolve(components, '../../back-end/workers/thumbnails/post-images.js');
+const workerSource = fs.readFileSync(workerPath, 'utf8');
+// Modules not replaced below are resolved the same way as in the real worker - relative to its file
+const workerRequire = createRequire(workerPath);
 
 function uploadFields(directory = components) {
     const fields = [];
@@ -79,7 +83,7 @@ function createUploader(field, engine) {
                     if (name === 'normalize-path') {
                         return value => value;
                     }
-                    return require(name);
+                    return workerRequire(name);
                 },
                 process: {
                     on(event, callback) { handler = callback; },
