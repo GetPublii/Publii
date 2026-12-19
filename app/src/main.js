@@ -136,6 +136,18 @@ console.log('%cDo not type or paste code that you do not understand.', 'font-siz
 // i18n
 Vue.use(VueI18n);
 
+['mergeDateTimeFormat', 'mergeNumberFormat'].forEach(method => {
+    const originalMethod = VueI18n.prototype[method];
+
+    VueI18n.prototype[method] = function (locale, format) {
+        if (typeof locale !== 'string' || locale in Object.prototype) {
+            return;
+        }
+
+        return originalMethod.call(this, locale, format);
+    };
+});
+
 // DOMPurify configuration
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     // set all elements owning target to target=_blank

@@ -352,6 +352,10 @@ electronApp.on('ready', function () {
             return false;
         }
 
+        if (lang.replace(/[^a-z\-\_\.]/gmi, '') in Object.prototype) {
+            return false;
+        }
+
         try {
             appInstance.loadLanguage(lang, type);
             let languageChanged = false;
