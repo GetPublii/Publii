@@ -34,6 +34,7 @@ module.exports = {
         'GPL-3.0',
         'GPL-3.0-only',
         'GPL-3.0-or-later',
+        'IJG',
         'ISC',
         'LGPL-2.1',
         'LGPL-2.1-only',

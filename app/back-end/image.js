@@ -444,7 +444,10 @@ class Image extends Model {
         } = job;
 
         const Jimp = await getJimp();
-        let image = await Jimp.read(originalPath);
+        // Jimp is the most tolerant engine: decode cut-off JPEGs (missing part stays grey) instead of failing.
+        let image = await Jimp.read(originalPath, {
+            'image/jpeg': { allowTruncated: true }
+        });
 
         if (crop) {
             if (width === null || height === null) {
@@ -488,7 +491,9 @@ class Image extends Model {
             writeOptions = { quality: imagesQuality };
         }
 
-        await image.write(destinationPath, writeOptions);
+        // Jimp 2 embeds the source ICC profile in JPEG/PNG/WebP by default;
+        // convert the pixels to sRGB instead, as it already does for AVIF.
+        await image.write(destinationPath, { ...writeOptions, icc: false });
 
         return destinationPath;
     }
