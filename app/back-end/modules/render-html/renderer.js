@@ -261,18 +261,25 @@ class Renderer {
             this.generateFrontpage();
             this.sendProgress(20, 'Generating posts');
             this.generatePosts();
+            // With HTML compression enabled files are written asynchronously - flush after
+            // each bigger step to limit the memory usage and to have all files on the disk
+            // before they are read (sitemap, relative URLs, afterRender plugins)
+            await this.templateHelper.flushPendingWrites();
             this.sendProgress(50, 'Generating pages');
             this.generatePages();
+            await this.templateHelper.flushPendingWrites();
 
             if (RendererHelpers.getRendererOptionValue('createTagPages', this.themeConfig)) {
                 this.sendProgress(60, 'Generating tag pages');
                 this.generateTags();
                 this.generateTagsList();
+                await this.templateHelper.flushPendingWrites();
             }
 
             if (RendererHelpers.getRendererOptionValue('createAuthorPages', this.themeConfig)) {
                 this.sendProgress(70, 'Generating author pages');
                 this.generateAuthors();
+                await this.templateHelper.flushPendingWrites();
             }
 
             this.sendProgress(75, 'Generating other pages');
@@ -292,6 +299,7 @@ class Renderer {
             this.generateFeeds();
         }
 
+        await this.templateHelper.flushPendingWrites();
         this.sendProgress(80, 'Copying files');
         await this.copyFiles();
 
@@ -304,7 +312,7 @@ class Renderer {
         this.sendProgress(90, 'Finishing the render process');
     }
 
-    preparePreview (type) {
+    async preparePreview (type) {
         this.loadSiteConfig();
         this.loadSiteTranslations();
         this.loadDataFromDB();
@@ -330,13 +338,15 @@ class Renderer {
         }
 
         this.generateCSS();
+        // Wait for HTML files queued for the async compression
+        await this.templateHelper.flushPendingWrites();
     }
 
     /**
      * Renders post preview
      */
     async renderPostPreview () {
-        this.preparePreview('post');
+        await this.preparePreview('post');
 
         await FilesHelper.copyAssetsFiles(this.themeDir, this.outputDir, this.themeConfig);
         await FilesHelper.copyDynamicAssetsFiles(this.themeDir, this.outputDir, this.themeConfig);
@@ -350,7 +360,7 @@ class Renderer {
      * Renders page preview
      */
     async renderPagePreview () {
-        this.preparePreview('page');
+        await this.preparePreview('page');
 
         await FilesHelper.copyAssetsFiles(this.themeDir, this.outputDir, this.themeConfig);
         await FilesHelper.copyDynamicAssetsFiles(this.themeDir, this.outputDir, this.themeConfig);
@@ -364,7 +374,7 @@ class Renderer {
      * Renders homepage preview
      */
     async renderHomepagePreview () {
-        this.preparePreview('frontpage');
+        await this.preparePreview('frontpage');
 
         let postIDs = Object.keys(this.cachedItems.posts);
         let pageIDs = Object.keys(this.cachedItems.pages);
@@ -380,7 +390,7 @@ class Renderer {
      * Renders tag page preview
      */
     async renderTagPreview () {
-        this.preparePreview('tag');
+        await this.preparePreview('tag');
 
         let postIDs = Object.keys(this.cachedItems.posts);
         let pageIDs = Object.keys(this.cachedItems.pages);
@@ -407,7 +417,7 @@ class Renderer {
      * Renders author page preview
      */
     async renderAuthorPreview () {
-        this.preparePreview('author');
+        await this.preparePreview('author');
 
         let postIDs = Object.keys(this.cachedItems.posts);
         let pageIDs = Object.keys(this.cachedItems.pages);

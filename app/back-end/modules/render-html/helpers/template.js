@@ -2,8 +2,21 @@
 const fs = require('fs-extra');
 const path = require('path');
 const FileHelper = require('./../../../helpers/file.js');
-const minifyHTML = require('html-minifier').minify;
 const Utils = require('./../../../helpers/utils.js');
+
+/*
+ * html-minifier 5.x is ESM-only and its minify() is async,
+ * so it is loaded lazily via dynamic import (once per process)
+ */
+let minifyHTMLPromise = null;
+
+function loadMinifyHTML () {
+    if (!minifyHTMLPromise) {
+        minifyHTMLPromise = import('html-minifier').then(module => module.minify);
+    }
+
+    return minifyHTMLPromise;
+}
 
 /*
  * Class used to load Theme files as a Handlebar templates
@@ -19,6 +32,9 @@ class TemplateHelper {
         this.themeConfig = this.loadThemeConfig();
         this.loadedTemplates = {};
         this.loadedPartialTemplates = {};
+        // Queue of HTML files waiting for the async compression - see writeHTMLFile()
+        this.pendingWrites = Promise.resolve();
+        this.pendingWriteErrors = [];
     }
 
     /*
@@ -88,12 +104,13 @@ class TemplateHelper {
      */
     saveOutputFile(fileName, content) {
         let filePath = path.join(this.outputDir, fileName);
+        fs.ensureDirSync(path.parse(filePath).dir);
 
         if(path.parse(filePath).ext !== '.xml' && path.parse(filePath).ext !== '.json') {
-            content = this.compressHTML(content);
+            this.writeHTMLFile(filePath, content);
+            return;
         }
 
-        fs.ensureDirSync(path.parse(filePath).dir);
         fs.writeFileSync(filePath, content, 'utf8');
     }
 
@@ -110,14 +127,13 @@ class TemplateHelper {
         }
 
         let filePath = path.join(baseDir, postSlug + suffix);
-        content = this.compressHTML(content);
 
         if (this.siteConfig.advanced.urls.cleanUrls) {
             let dirPath = path.join(baseDir, postSlug);
             fs.ensureDirSync(dirPath);
         }
 
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
     }
 
     saveOutputHomePaginationFile(pageNumber, content) {
@@ -130,14 +146,13 @@ class TemplateHelper {
         let filePath = path.join(baseDir, this.siteConfig.advanced.urls.pageName, pageNumber.toString(), 'index.html');
         let pageDirPath = path.join(baseDir, this.siteConfig.advanced.urls.pageName);
         let dirPath = path.join(pageDirPath, pageNumber.toString());
-        content = this.compressHTML(content);
 
         // Create page directory if not exists
         fs.ensureDirSync(pageDirPath);
         // Create dir for specific page
         fs.ensureDirSync(dirPath);
         // Create index.html file in the created dir
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
     }
 
     saveOutputPageFile (pageID, pageSlug, content, renderer) {
@@ -151,8 +166,7 @@ class TemplateHelper {
         // If page is set as frontpage - render it in the root directory
         if (this.siteConfig.advanced.usePageAsFrontpage && this.siteConfig.advanced.pageAsFrontpage === pageID) {
             let filePath = path.join(this.outputDir, 'index.html');
-            content = this.compressHTML(content);
-            fs.writeFileSync(filePath, content, 'utf8');
+            this.writeHTMLFile(filePath, content);
             return;
         }
 
@@ -170,14 +184,13 @@ class TemplateHelper {
         }
 
         let filePath = path.join(this.outputDir, pageSlug + suffix);
-        content = this.compressHTML(content);
 
         if (this.siteConfig.advanced.urls.cleanUrls) {
             let dirPath = path.join(this.outputDir, pageSlug);
             fs.ensureDirSync(dirPath);
         }
 
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
     }
 
     /*
@@ -191,8 +204,7 @@ class TemplateHelper {
         let filePath = path.join(baseDir, tagsPrefix, 'index.html');
         let dirPath = path.join(baseDir, tagsPrefix);
         fs.ensureDirSync(dirPath);
-        content = this.compressHTML(content);
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
     }
     
     /*
@@ -210,8 +222,7 @@ class TemplateHelper {
 
         if (isTagPreview) {
             filePath = path.join(this.outputDir, 'preview.html');
-            content = this.compressHTML(content);
-            fs.writeFileSync(filePath, content, 'utf8');
+            this.writeHTMLFile(filePath, content);
             return;
         } else if (tagsPrefix) {
             filePath = path.join(baseDir, tagsPrefix, tagSlug, 'index.html');
@@ -223,9 +234,8 @@ class TemplateHelper {
             fs.ensureDirSync(tagsPath);
         }
 
-        content = this.compressHTML(content);
         fs.ensureDirSync(dirPath);
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
     }
 
     saveOutputTagPaginationFile(tagSlug, pageNumber, content) {
@@ -250,8 +260,6 @@ class TemplateHelper {
             fs.ensureDirSync(tagsPath);
         }
 
-        content = this.compressHTML(content);
-
         // Create page directory if not exists
         if(!Utils.dirExists(pageDirPath)) {
             fs.ensureDirSync(pageDirPath);
@@ -263,7 +271,7 @@ class TemplateHelper {
         }
 
         // Create index.html file in the created dir
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
     }
 
     /*
@@ -279,14 +287,12 @@ class TemplateHelper {
         
         if (isAuthorPreview) {
             filePath = path.join(this.outputDir, 'preview.html');
-            content = this.compressHTML(content);
-            fs.writeFileSync(filePath, content, 'utf8');
+            this.writeHTMLFile(filePath, content);
             return;
         }
 
-        content = this.compressHTML(content);
         fs.ensureDirSync(dirPath);
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
     }
 
     saveOutputAuthorPaginationFile(authorSlug, pageNumber, content) {
@@ -296,40 +302,77 @@ class TemplateHelper {
         let filePath = path.join(baseDir, this.siteConfig.advanced.urls.authorsPrefix, authorSlug, this.siteConfig.advanced.urls.pageName, pageNumber.toString(), 'index.html');
         let pageDirPath = path.join(baseDir, this.siteConfig.advanced.urls.authorsPrefix, authorSlug, this.siteConfig.advanced.urls.pageName);
         let dirPath = path.join(pageDirPath, pageNumber.toString());
-        content = this.compressHTML(content);
 
         // Create page directory if not exists
         fs.ensureDirSync(pageDirPath);
         // Create dir for specific page
         fs.ensureDirSync(dirPath);
         // Create index.html file in the created dir
-        fs.writeFileSync(filePath, content, 'utf8');
+        this.writeHTMLFile(filePath, content);
+    }
+
+    /*
+     * Writes the output HTML file. Without compression the file is written immediately.
+     * With compression enabled the write is queued (the minifier is async) - the queue
+     * is processed sequentially to keep the order of writes, and the caller has to
+     * await flushPendingWrites() before the written files are used.
+     * Directories must be created by the caller before this method is called.
+     */
+    writeHTMLFile(filePath, content) {
+        if (!this.siteConfig.advanced.htmlCompression) {
+            fs.writeFileSync(filePath, content, 'utf8');
+            return;
+        }
+
+        this.pendingWrites = this.pendingWrites.then(async () => {
+            let compressedContent = await this.compressHTML(content);
+            fs.writeFileSync(filePath, compressedContent, 'utf8');
+        }).catch(e => {
+            // Collected and re-thrown in flushPendingWrites() - the queue itself never rejects
+            this.pendingWriteErrors.push(e);
+        });
+    }
+
+    /*
+     * Waits until all queued HTML files are written to the disk.
+     * Re-throws the first write error (if any occurred)
+     */
+    async flushPendingWrites() {
+        if (!this.pendingWrites) {
+            return;
+        }
+
+        await this.pendingWrites;
+
+        if (this.pendingWriteErrors.length) {
+            let error = this.pendingWriteErrors[0];
+            this.pendingWriteErrors = [];
+            throw error;
+        }
     }
 
     /*
      * Compress the output HTML if necessary
      */
-    compressHTML(content) {
+    async compressHTML(content) {
         if(!this.siteConfig.advanced.htmlCompression) {
             return content;
         }
 
-        let compressedContent = '';
-
         try {
-            compressedContent = minifyHTML(content, {
+            let minifyHTML = await loadMinifyHTML();
+
+            return await minifyHTML(content, {
                 collapseWhitespace: true,
                 removeComments: !!this.siteConfig.advanced.htmlCompressionRemoveComments,
                 removeEmptyAttributes: true
             });
         } catch(e) {
             // Return original content without compression and log an error message
-            compressedContent = content;
             // @LOGTHIS
-            console.log('A HTML parsing error occurred during the compression - uncompressed HTML returned. Error details: ' + JSON.stringify(e));
+            console.log('A HTML parsing error occurred during the compression - uncompressed HTML returned. Error details: ' + (e && e.message ? e.message : e));
+            return content;
         }
-
-        return compressedContent;
     }
 
     /*
