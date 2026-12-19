@@ -76,5 +76,8 @@
   "devDependencies": {
     "electron": "45.7.0",
     "node-abi": "4.43.0"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
   }
 }
