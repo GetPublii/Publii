@@ -159,8 +159,7 @@ class DeployEvents {
             type: 'dependencies',
             appDir: this.app.appDir,
             sitesDir: this.app.sitesDir,
-            siteConfig: deploymentConfig,
-            useFtpAlt: this.app.appConfig.experimentalFeatureAppFtpAlt
+            siteConfig: deploymentConfig
         });
 
         deploymentProcess.on('message', function(data) {
@@ -182,8 +181,7 @@ class DeployEvents {
         let deployment = new Deployment(
             this.app.app.getPath('logs'),
             this.app.sitesDir,
-            deploymentConfig,
-            this.app.appConfig.experimentalFeatureAppFtpAlt
+            deploymentConfig
         );
         await deployment.testConnection(this.app, deploymentConfig, siteName, uuid, sender);
     }

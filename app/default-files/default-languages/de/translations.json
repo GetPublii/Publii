@@ -1039,8 +1039,6 @@
         "experimentalFeaturesWarning": "Wir suchen immer nach Möglichkeiten, unsere App zu verbessern. Dieser Abschnitt enthält experimentelle Funktionen, die die Funktionalität von Publii erweitern sollen. Da sie experimentell sind, können wir nicht garantieren, dass sie korrekt funktionieren; aktivieren Sie sie auf eigene Gefahr.",
         "experimentalFeatureAppAutoBeautifySourceCode": "Automatische Formatierung des Quellcodes im WYSIWYG-Editor",
         "experimentalFeatureAppAutoBeautifySourceCodeDesc": "Diese Funktion formatiert den Quellcode im WYSIWYG-Editor automatisch.",
-        "experimentalFeatureAppFtpAlt": "Alternative FTP-Bibliothek für die Bereitstellung verwenden",
-        "experimentalFeatureAppFtpAltDesc": "Versuchen Sie dies, insbesondere wenn Ihr Hosting IPv6 für die Serveradresse verwendet",
         "experimentalFileManagerInSidebar": "Dateimanager in der Seitenleiste anzeigen",
         "externalImages": "Externe Bilder",
         "externalPage": "Externe Seite",

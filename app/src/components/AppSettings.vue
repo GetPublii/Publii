@@ -433,20 +433,6 @@
                     </small>
                 </field>
                 <field
-                    id="experimental-feature-app-alt-ftp"
-                    :label="$t('settings.experimentalFeatureAppFtpAlt')"
-                    :labelSeparated="false">
-                    <switcher
-                        slot="field"
-                        id="experimental-feature-app-alt-ftp"
-                        v-model="experimentalFeatureAppFtpAlt" />
-                    <small 
-                        slot="note"
-                        class="note">
-                        {{ $t('settings.experimentalFeatureAppFtpAltDesc') }}
-                    </small>
-                </field>
-                <field
                     id="experimental-feature-app-file-manager-in-sidebar"
                     :label="$t('settings.experimentalFileManagerInSidebar')"
                     :labelSeparated="false">
@@ -518,7 +504,6 @@ export default {
             editorFontSize: 18,
             editorFontFamily: 'serif',
             experimentalFeatureAppAutoBeautifySourceCode: false,
-            experimentalFeatureAppFtpAlt: false,
             experimentalFileManagerInSidebar: false,
             changeSitesLocationWithoutCopying: false,
             // Assumed valid until the check of the selected folder is done - otherwise the note would blink after opening
@@ -667,7 +652,6 @@ export default {
         this.editorFontSize = this.$store.state.app.config.editorFontSize;
         this.editorFontFamily = this.$store.state.app.config.editorFontFamily;
         this.experimentalFeatureAppAutoBeautifySourceCode = this.$store.state.app.config.experimentalFeatureAppAutoBeautifySourceCode;
-        this.experimentalFeatureAppFtpAlt = this.$store.state.app.config.experimentalFeatureAppFtpAlt;
         this.experimentalFileManagerInSidebar = this.$store.state.app.config.experimentalFileManagerInSidebar;
         this.uiZoomLevel = this.$store.state.app.config.uiZoomLevel;
         this.autoAdjustSidebarWidth = this.$store.state.app.config.autoAdjustSidebarWidth !== false;
@@ -731,7 +715,6 @@ export default {
                 editorFontFamily: this.editorFontFamily,
                 editorFontSize: this.editorFontSize,
                 experimentalFeatureAppAutoBeautifySourceCode: this.experimentalFeatureAppAutoBeautifySourceCode,
-                experimentalFeatureAppFtpAlt: this.experimentalFeatureAppFtpAlt,
                 experimentalFileManagerInSidebar: this.experimentalFileManagerInSidebar,
                 changeSitesLocationWithoutCopying: this.changeSitesLocationWithoutCopying
             };

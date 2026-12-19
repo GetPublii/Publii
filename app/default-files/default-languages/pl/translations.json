@@ -1101,8 +1101,6 @@
         "experimentalFeaturesWarning": "Zawsze szukamy sposobów na ulepszenie naszej aplikacji. Ta sekcja zawiera eksperymentalne funkcje zaprojektowane w celu rozszerzenia funkcjonalności Publii. Nie możemy zagwarantować ich poprawnego działania; aktywujesz je na własne ryzyko.",
         "experimentalFeatureAppAutoBeautifySourceCode": "Automatycznie upiększaj kod źródłowy w edytorze WYSIWYG",
         "experimentalFeatureAppAutoBeautifySourceCodeDesc": "Ta funkcja włącza automatyczne upiększanie kodu w edytorze kodu źródłowego edytora WYSIWYG",
-        "experimentalFeatureAppFtpAlt": "Używaj alternatywnej biblioteki FTP do przesyłania witryny",
-        "experimentalFeatureAppFtpAltDesc": "Wypróbuj tę opcję, jeśli dostawca hostingu używa adresu serwera IPv6.",
         "experimentalFileManagerInSidebar": "Pokaż menadżer plików w pasku bocznym",
         "externalImages": "Zewnętrzne obrazy",
         "externalPage": "Strona zewnętrzna",

@@ -6,8 +6,7 @@ process.on('message', function(msg){
         let appDir = msg.appDir;
         let sitesDir = msg.sitesDir;
         let siteConfig = msg.siteConfig;
-        let useFtpAlt = msg.useFtpAlt;
-        deploymentInstance = new Deployment(appDir, sitesDir, siteConfig, useFtpAlt);
+        deploymentInstance = new Deployment(appDir, sitesDir, siteConfig);
         deploymentInstance.initSession().then(() => true);
     }
 

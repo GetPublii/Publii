@@ -4,7 +4,8 @@
 
 const fs = require('fs-extra');
 const path = require('path');
-const ftpClient = require('./../custom-changes/ftp');
+const FileHelper = require('./../../helpers/file.js');
+const ftp = require('basic-ftp');
 const passwordSafeStorage = require('./../../helpers/password-storage.js');
 const slug = require('./../../helpers/slug');
 const normalizePath = require('normalize-path');
@@ -14,18 +15,17 @@ class FTP {
     constructor(deploymentInstance = false) {
         this.deployment = deploymentInstance;
         this.connection = false;
-        this.econnresetCounter = 0;
         this.softUploadErrors = {};
         this.hardUploadErrors = [];
-        this.deploymentFinished = false;
         this.deploymentAborted = false;
         this.errorReported = false;
-        this.lastError = false;
+        this.connectionBusy = false;
+        this.keepAliveInterval = false;
+        this.keepAlivePromise = null;
+        this.rootDir = false;
     }
 
     async initConnection() {
-        let self = this;
-        let waitForTimeout = true;
         let ftpPassword = this.deployment.siteConfig.deployment.password;
         let account = slug(this.deployment.siteConfig.name);
         let secureConnection = false;
@@ -34,13 +34,15 @@ class FTP {
             account = this.deployment.siteConfig.uuid;
         }
 
-        this.connection = new ftpClient();
+        this.connection = new ftp.Client(15000);
+        this.connection.ftp.verbose = true;
+        this.connection.ftp.log = this.connectionDebugger;
 
-        if(ftpPassword === 'publii ' + account) {
+        if (ftpPassword === 'publii ' + account) {
             ftpPassword = await passwordSafeStorage.getPassword('publii', account);
         }
 
-        if(this.deployment.siteConfig.deployment.protocol !== 'ftp') {
+        if (this.deployment.siteConfig.deployment.protocol !== 'ftp') {
             secureConnection = true;
         }
 
@@ -56,10 +58,7 @@ class FTP {
                 user: this.deployment.siteConfig.deployment.username,
                 password: ftpPassword,
                 rejectUnauthorized: this.deployment.siteConfig.deployment.rejectUnauthorized
-            },
-            connTimeout: 15000,
-            pasvTimeout: 15000,
-            debug: self.connectionDebugger.bind(self)
+            }
         };
 
         process.send({
@@ -92,369 +91,395 @@ class FTP {
             message: 'app-connection-in-progress'
         });
 
-        this.connection.connect(connectionParams);
-
-        this.connection.on('ready', function() {
-            waitForTimeout = false;
+        try {
+            await this.connection.access(connectionParams);
+        } catch (err) {
+            console.log(`[${ new Date().toUTCString() }] FTP CONNECTION ERROR: ${err}`);
+            this.errorReported = true;
+            this.connection.close();
 
             process.send({
                 type: 'web-contents',
-                message: 'app-connection-success'
+                message: 'app-connection-error',
+                value: {
+                    additionalMessage: stripTags((err.message).toString())
+                }
             });
-
-            self.downloadFilesList();
-        });
-
-        this.connection.on('error', function(err) {
-            console.log(`[${ new Date().toUTCString() }] FTP ERROR: ${err}`);
-            self.lastError = err;
-
-            if(typeof err === "string" && err.indexOf('ECONNRESET') > -1) {
-                self.econnresetCounter++;
-
-                if(self.econnresetCounter <= 5) {
-                    return;
-                }
-            }
-
-            if(waitForTimeout) {
-                waitForTimeout = false;
-                self.errorReported = true;
-                self.connection.destroy();
-
-                process.send({
-                    type: 'web-contents',
-                    message: 'app-connection-error',
-                    value: {
-                        additionalMessage: stripTags((err.message).toString())
-                    }
-                });
-
-                setTimeout(function () {
-                    process.kill(process.pid, 'SIGTERM');
-                }, 1000);
-            }
-        });
-
-        this.connection.on('close', function(err) {
-            console.log(`[${ new Date().toUTCString() }] FTP CONNECTION CLOSED: ${err}`);
-
-            if (!self.deploymentFinished && !self.deploymentAborted && !self.errorReported) {
-                self.errorReported = true;
-                let additionalMessage = 'The server has unexpectedly closed the connection during synchronization - it can be caused by the idle timeout settings on the server.';
-
-                if (self.lastError) {
-                    additionalMessage += ' Last error: ' + stripTags((self.lastError.message || self.lastError).toString());
-                }
-
-                process.send({
-                    type: 'web-contents',
-                    message: 'app-connection-error',
-                    value: {
-                        additionalMessage: additionalMessage
-                    }
-                });
-            }
 
             setTimeout(function () {
                 process.kill(process.pid, 'SIGTERM');
             }, 1000);
+
+            return;
+        }
+
+        // Relative remote paths are resolved against the login directory (same as in the legacy FTP client),
+        // so it must be restored after operations which change the working directory (ensureDir).
+        // Failure is not fatal - some servers return a non-standard PWD response and with absolute
+        // remote paths the working directory does not matter at all
+        try {
+            this.rootDir = await this.connection.pwd();
+        } catch (err) {
+            this.rootDir = false;
+            console.log(`[${ new Date().toUTCString() }] PWD ERROR - login directory unknown: ${err}`);
+        }
+
+        process.send({
+            type: 'web-contents',
+            message: 'app-connection-success'
         });
 
-        setTimeout(function() {
-            if(waitForTimeout === true) {
-                self.errorReported = true;
-                self.connection.destroy();
-                console.log(`[${ new Date().toUTCString() }] Request timeout...`);
-
-                process.send({
-                    type: 'web-contents',
-                    message: 'app-connection-error'
-                });
-
-                setTimeout(function () {
-                    process.kill(process.pid, 'SIGTERM');
-                }, 1000);
-            }
-        }, 15000);
+        this.startKeepAlive();
+        this.downloadFilesList();
     }
 
-    downloadFilesList() {
-        let self = this;
+    startKeepAlive () {
+        this.keepAliveInterval = setInterval(() => {
+            if (this.connectionBusy || this.keepAlivePromise || !this.connection || this.connection.closed) {
+                return;
+            }
 
-        this.connection.get(
-            normalizePath(path.join(this.deployment.outputDir, 'files.publii.json')),
-            function(err, fileStream) {
-                console.log(`[${ new Date().toUTCString() }] <- files.publii.json`);
+            this.keepAlivePromise = this.connection.send('NOOP').catch(err => {
+                console.log(`[${ new Date().toUTCString() }] KEEP-ALIVE NOOP ERROR: ${err}`);
+            }).finally(() => {
+                this.keepAlivePromise = null;
+            });
+        }, 10000);
+    }
 
-                process.send({
-                    type: 'web-contents',
-                    message: 'app-uploading-progress',
-                    value: {
-                        progress: 8,
-                        operations: false
-                    }
-                });
+    stopKeepAlive () {
+        if (this.keepAliveInterval) {
+            clearInterval(this.keepAliveInterval);
+            this.keepAliveInterval = false;
+        }
+    }
 
-                if (!err) {
-                    let fileStreamChunks = [];
+    async acquireConnection () {
+        this.connectionBusy = true;
 
-                    fileStream.on('data', (chunk) => {
-                        fileStreamChunks.push(chunk.toString());
-                    });
+        if (this.keepAlivePromise) {
+            await this.keepAlivePromise;
+        }
+    }
 
-                    fileStream.on('end', () => {
-                        let completeFile = fileStreamChunks.join('');
-                        self.deployment.checkLocalListWithRemoteList(completeFile);
-                    });
-                } else {
-                    console.log(`[${ new Date().toUTCString() }] (!) ERROR WHILE DOWNLOADING files-remote.json`);
-                    console.log(`[${ new Date().toUTCString() }] ${err}`);
-                    self.deployment.compareFilesList(false);
+    releaseConnection () {
+        this.connectionBusy = false;
+    }
+
+    handleConnectionLost (err) {
+        console.log(`[${ new Date().toUTCString() }] FTP CONNECTION LOST: ${err}`);
+        this.abortWithError('The server has unexpectedly closed the connection during synchronization - it can be caused by the idle timeout settings on the server. Last error: ' + stripTags((err.message || err).toString()));
+    }
+
+    remotePathsAreAbsolute () {
+        return normalizePath(this.deployment.outputDir || '').startsWith('/');
+    }
+
+    abortWithError (additionalMessage) {
+        this.stopKeepAlive();
+
+        if (!this.deploymentAborted && !this.errorReported) {
+            this.errorReported = true;
+
+            process.send({
+                type: 'web-contents',
+                message: 'app-connection-error',
+                value: {
+                    additionalMessage: additionalMessage
                 }
-            }
-        );
+            });
+        }
+
+        if (this.connection && !this.connection.closed) {
+            this.connection.close();
+        }
+
+        setTimeout(function () {
+            process.kill(process.pid, 'SIGTERM');
+        }, 1000);
     }
 
-    uploadNewFileList() {
-        let self = this;
+    async downloadFilesList() {
+        try {
+            await this.acquireConnection();
+            await this.connection.downloadTo(
+                normalizePath(path.join(this.deployment.configDir, 'remote-files.json')),
+                normalizePath(path.join(this.deployment.outputDir, 'files.publii.json'))
+            );
+            this.releaseConnection();
+            let fileToCompare = FileHelper.readFileSync(normalizePath(path.join(this.deployment.configDir, 'remote-files.json')));
+            this.deployment.checkLocalListWithRemoteList(fileToCompare);
+            console.log(`[${ new Date().toUTCString() }] <- files.publii.json`);
+            process.send({
+                type: 'web-contents',
+                message: 'app-uploading-progress',
+                value: {
+                    progress: 8,
+                    operations: false
+                }
+            });
+        } catch (err) {
+            this.releaseConnection();
 
+            if (this.connection.closed) {
+                this.handleConnectionLost(err);
+                return;
+            }
+
+            console.log(`[${ new Date().toUTCString() }] (!) ERROR WHILE DOWNLOADING files-remote.json`);
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
+            this.deployment.compareFilesList(false);
+        }
+    }
+
+    async uploadNewFileList() {
         process.send({
             type: 'web-contents',
             message: 'app-uploading-progress',
             value: {
                 progress: 99,
-                operations: [self.deployment.currentOperationNumber ,self.deployment.operationsCounter]
+                operations: [this.deployment.currentOperationNumber, this.deployment.operationsCounter]
             }
         });
 
-        this.connection.put(
-            normalizePath(path.join(this.deployment.inputDir, 'files.publii.json')),
-            normalizePath(path.join(this.deployment.outputDir, 'files.publii.json')),
-            function(err) {
-                self.deploymentFinished = true;
-                console.log(`[${ new Date().toUTCString() }] -> files.publii.json`);
+        this.stopKeepAlive();
 
-                if (err) {
-                    console.log(`[${ new Date().toUTCString() }] ${err}`);
-                }
+        try {
+            await this.acquireConnection();
+            await this.connection.uploadFrom(
+                normalizePath(path.join(this.deployment.inputDir, 'files.publii.json')),
+                normalizePath(path.join(this.deployment.outputDir, 'files.publii.json')),
+            );
 
-                self.connection.logout(function(err) {
-                    if (err) {
-                        console.log(`[${ new Date().toUTCString() }] ${err}`);
-                    }
+            console.log(`[${ new Date().toUTCString() }] -> files.publii.json`);
+        } catch (err) {
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
 
-                    self.connection.end();
-                    self.connection.destroy();
-                });
-
-                process.send({
-                    type: 'web-contents',
-                    message: 'app-uploading-progress',
-                    value: {
-                        progress: 100,
-                        operations: false
-                    }
-                });
-
-                process.send({
-                    type: 'sender',
-                    message: 'app-deploy-uploaded',
-                    value: {
-                        status: true,
-                        issues: self.hardUploadErrors.length > 0
-                    }
-                });
-
-                setTimeout(function () {
-                    process.kill(process.pid, 'SIGTERM');
-                }, 1000);
+            if (this.connection.closed) {
+                this.handleConnectionLost(err);
+                return;
             }
-        );
+        } finally {
+            this.releaseConnection();
+        }
+
+        this.connection.close();
+        console.log(`[${ new Date().toUTCString() }] FTP CONNECTION CLOSED`);
+
+        process.send({
+            type: 'web-contents',
+            message: 'app-uploading-progress',
+            value: {
+                progress: 100,
+                operations: false
+            }
+        });
+
+        process.send({
+            type: 'sender',
+            message: 'app-deploy-uploaded',
+            value: {
+                status: true,
+                issues: this.hardUploadErrors.length > 0
+            }
+        });
+
+        setTimeout(function () {
+            process.kill(process.pid, 'SIGTERM');
+        }, 1000);
     }
 
-    uploadFile(input, output) {
-        let self = this;
+    async uploadFile(input, output) {
+        try {
+            await this.acquireConnection();
+            await this.connection.uploadFrom(input, output);
+            this.releaseConnection();
+        } catch (err) {
+            this.releaseConnection();
 
-        this.connection.put(
-            input,
-            output,
-            function (err) {
-                if (err) {
-                    console.log(`[${ new Date().toUTCString() }] ERROR UPLOAD FILE: ${output}`);
-                    console.log(`[${ new Date().toUTCString() }] ${err}`);
+            if (this.connection.closed) {
+                this.handleConnectionLost(err);
+                return;
+            }
 
-                    setTimeout(() => {
-                        if(!self.softUploadErrors[input]) {
-                            self.softUploadErrors[input] = 1;
-                        } else {
-                            self.softUploadErrors[input]++;
-                        }
+            console.log(`[${ new Date().toUTCString() }] ERROR UPLOAD FILE: ${output}`);
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
 
-                        if(self.softUploadErrors[input] <= 5) {
-                            self.uploadFile(input, output);
-                        } else {
-                            self.hardUploadErrors.push(input);
-
-                            self.deployment.currentOperationNumber++;
-                            console.log(`[${ new Date().toUTCString() }] UPL HARD ERR ${input} -> ${output}`);
-                            self.deployment.progressOfUploading += self.deployment.progressPerFile;
-
-                            process.send({
-                                type: 'web-contents',
-                                message: 'app-uploading-progress',
-                                value: {
-                                    progress: 8 + Math.floor(self.deployment.progressOfUploading),
-                                    operations: [self.deployment.currentOperationNumber, self.deployment.operationsCounter]
-                                }
-                            });
-
-                            self.deployment.uploadFile();
-                        }
-                    }, 500);
+            setTimeout(() => {
+                if (!this.softUploadErrors[input]) {
+                    this.softUploadErrors[input] = 1;
                 } else {
-                    self.deployment.currentOperationNumber++;
-                    console.log(`[${ new Date().toUTCString() }] UPL ${input} -> ${output}`);
-                    self.deployment.progressOfUploading += self.deployment.progressPerFile;
-
-                    process.send({
-                        type: 'web-contents',
-                        message: 'app-uploading-progress',
-                        value: {
-                            progress: 8 + Math.floor(self.deployment.progressOfUploading),
-                            operations: [self.deployment.currentOperationNumber, self.deployment.operationsCounter]
-                        }
-                    });
-
-                    self.deployment.uploadFile();
+                    this.softUploadErrors[input]++;
                 }
-            }
-        );
-    }
 
-    uploadDirectory(input, output) {
-        let self = this;
-
-        this.connection.mkdir(
-            output,
-            true,
-            function (err) {
-                if (err) {
-                    console.log(`[${ new Date().toUTCString() }] ERROR UPLOAD DIR: ${output}`);
-                    console.log(`[${ new Date().toUTCString() }] ${err}`);
-
-                    setTimeout(() => {
-                        if(!self.softUploadErrors[input]) {
-                            self.softUploadErrors[input] = 1;
-                        } else {
-                            self.softUploadErrors[input]++;
-                        }
-
-                        if(self.softUploadErrors[input] <= 5) {
-                            self.uploadDirectory(input, output);
-                        } else {
-                            self.hardUploadErrors.push(input);
-
-                            self.deployment.currentOperationNumber++;
-                            console.log(`[${ new Date().toUTCString() }] UPL HARD ERR ${input} -> ${output}`);
-                            self.deployment.progressOfUploading += self.deployment.progressPerFile;
-
-                            process.send({
-                                type: 'web-contents',
-                                message: 'app-uploading-progress',
-                                value: {
-                                    progress: 8 + Math.floor(self.deployment.progressOfUploading),
-                                    operations: [self.deployment.currentOperationNumber, self.deployment.operationsCounter]
-                                }
-                            });
-
-                            self.deployment.uploadFile();
-                        }
-                    }, 500);
+                if (this.softUploadErrors[input] <= 5) {
+                    this.uploadFile(input, output);
                 } else {
-                    self.deployment.currentOperationNumber++;
-                    console.log(`[${ new Date().toUTCString() }] UPL ${input} -> ${output}`);
-                    self.deployment.progressOfUploading += self.deployment.progressPerFile;
-
-                    process.send({
-                        type: 'web-contents',
-                        message: 'app-uploading-progress',
-                        value: {
-                            progress: 8 + Math.floor(self.deployment.progressOfUploading),
-                            operations: [self.deployment.currentOperationNumber, self.deployment.operationsCounter]
-                        }
-                    });
-
-                    self.deployment.uploadFile();
+                    this.hardUploadErrors.push(input);
+                    this.deployment.currentOperationNumber++;
+                    console.log(`[${ new Date().toUTCString() }] UPL HARD ERR ${input} -> ${output}`);
+                    this.deployment.progressOfUploading += this.deployment.progressPerFile;
+                    this.updateProgress('progressOfUploading');
+                    this.deployment.uploadFile();
                 }
-            }
-        );
+            }, 500);
+
+            return;
+        }
+
+        this.deployment.currentOperationNumber++;
+        console.log(`[${ new Date().toUTCString() }] UPL ${input} -> ${output}`);
+        this.deployment.progressOfUploading += this.deployment.progressPerFile;
+        this.updateProgress('progressOfUploading');
+        this.deployment.uploadFile();
     }
 
-    removeFile(input) {
-        let self = this;
+    async uploadDirectory(input, output) {
+        let ensureDirError = false;
+        let restoreDirError = false;
 
-        this.connection.delete(
-            input,
-            function (err) {
-                self.deployment.currentOperationNumber++;
-                console.log(`[${ new Date().toUTCString() }] DEL ${input}`);
+        try {
+            await this.acquireConnection();
 
-                if (err) {
-                    console.log(`[${ new Date().toUTCString() }] ERROR REMOVE FILE: ${input}`);
-                    console.log(`[${ new Date().toUTCString() }] ${err}`);
+            try {
+                await this.connection.ensureDir(output);
+            } catch (err) {
+                ensureDirError = err;
+            }
+
+            // ensureDir leaves the working directory inside the last entered folder
+            // (also after a partial failure) - return to the login directory
+            if (this.rootDir) {
+                try {
+                    await this.connection.cd(this.rootDir);
+                } catch (err) {
+                    restoreDirError = err;
+                }
+            }
+        } finally {
+            this.releaseConnection();
+        }
+
+        if (this.connection.closed) {
+            this.handleConnectionLost(ensureDirError || restoreDirError || 'Connection closed');
+            return;
+        }
+
+        if (!this.rootDir || restoreDirError) {
+            if (!this.remotePathsAreAbsolute()) {
+                // Continuing in a wrong working directory would upload files into wrong locations
+                let reason = restoreDirError
+                    ? 'unable to return to the login directory (' + this.rootDir + '): ' + (restoreDirError.message || restoreDirError)
+                    : 'the login directory is unknown (PWD command failed)';
+
+                console.log(`[${ new Date().toUTCString() }] WORKING DIRECTORY ERROR after creating ${output}: ${reason}`);
+                this.abortWithError(stripTags('The relative remote path cannot be used, because ' + reason + '. Please use an absolute path (starting with /) in the server settings.'));
+                return;
+            }
+
+            if (restoreDirError) {
+                console.log(`[${ new Date().toUTCString() }] CD ERROR (ignored - absolute remote paths): ${this.rootDir} - ${restoreDirError}`);
+            }
+        }
+
+        if (ensureDirError) {
+            let err = ensureDirError;
+            console.log(`[${ new Date().toUTCString() }] ERROR UPLOAD DIR: ${output}`);
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
+
+            setTimeout(async () => {
+                if(!this.softUploadErrors[input]) {
+                    this.softUploadErrors[input] = 1;
+                } else {
+                    this.softUploadErrors[input]++;
                 }
 
-                self.deployment.progressOfDeleting += self.deployment.progressPerFile;
+                if (this.softUploadErrors[input] <= 5) {
+                    await this.uploadDirectory(input, output);
+                } else {
+                    this.hardUploadErrors.push(input);
+                    this.deployment.currentOperationNumber++;
+                    console.log(`[${ new Date().toUTCString() }] UPL HARD ERR ${input} -> ${output}`);
+                    this.deployment.progressOfUploading += this.deployment.progressPerFile;
+                    this.updateProgress('progressOfUploading');
+                    this.deployment.uploadFile();
+                }
+            }, 500);
 
-                process.send({
-                    type: 'web-contents',
-                    message: 'app-uploading-progress',
-                    value: {
-                        progress: 8 + Math.floor(self.deployment.progressOfDeleting),
-                        operations: [self.deployment.currentOperationNumber, self.deployment.operationsCounter]
-                    }
-                });
+            return;
+        }
 
-                self.deployment.removeFile();
-            }
-        );
+        this.deployment.currentOperationNumber++;
+        console.log(`[${ new Date().toUTCString() }] UPL ${input} -> ${output}`);
+        this.deployment.progressOfUploading += this.deployment.progressPerFile;
+        this.updateProgress('progressOfUploading');
+        this.deployment.uploadFile();
     }
 
-    removeDirectory(input) {
-        let self = this;
+    async removeFile(input) {
+        try {
+            await this.acquireConnection();
+            await this.connection.remove(input);
+            this.releaseConnection();
+            console.log(`[${ new Date().toUTCString() }] DEL ${input}`);
+        } catch (err) {
+            this.releaseConnection();
 
-        this.connection.rmdir(
-            input,
-            true,
-            function (err) {
-                self.deployment.currentOperationNumber++;
-                console.log(`[${ new Date().toUTCString() }] DEL ${input}`);
-
-                if (err) {
-                    console.log(`[${ new Date().toUTCString() }] ERROR REMOVE DIR: ${input}`);
-                    console.log(`[${ new Date().toUTCString() }] ${err}`);
-                }
-                
-                self.deployment.progressOfDeleting += self.deployment.progressPerFile;
-
-                process.send({
-                    type: 'web-contents',
-                    message: 'app-uploading-progress',
-                    value: {
-                        progress: 8 + Math.floor(self.deployment.progressOfDeleting),
-                        operations: [self.deployment.currentOperationNumber, self.deployment.operationsCounter]
-                    }
-                });
-
-                self.deployment.removeFile();
+            if (this.connection.closed) {
+                this.handleConnectionLost(err);
+                return;
             }
-        );
+
+            console.log(`[${ new Date().toUTCString() }] ERROR REMOVE FILE: ${input}`);
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
+        }
+
+        this.deployment.currentOperationNumber++;
+        this.deployment.progressOfDeleting += this.deployment.progressPerFile;
+        this.updateProgress('progressOfDeleting');
+        this.deployment.removeFile();
+    }
+
+    async removeDirectory(input) {
+        try {
+            await this.acquireConnection();
+            await this.connection.removeDir(input);
+            this.releaseConnection();
+            console.log(`[${ new Date().toUTCString() }] DEL ${input}`);
+        } catch (err) {
+            this.releaseConnection();
+
+            if (this.connection.closed) {
+                this.handleConnectionLost(err);
+                return;
+            }
+
+            console.log(`[${ new Date().toUTCString() }] ERROR REMOVE DIR: ${input}`);
+            console.log(`[${ new Date().toUTCString() }] ${err}`);
+        }
+
+        this.deployment.currentOperationNumber++;
+        this.deployment.progressOfDeleting += this.deployment.progressPerFile;
+        this.updateProgress('progressOfDeleting');
+        this.deployment.removeFile();
+    }
+
+    updateProgress (progressType) {
+        process.send({
+            type: 'web-contents',
+            message: 'app-uploading-progress',
+            value: {
+                progress: 8 + Math.floor(this.deployment[progressType]),
+                operations: [this.deployment.currentOperationNumber, this.deployment.operationsCounter]
+            }
+        });
     }
 
     async testConnection(app, deploymentConfig, siteName, uuid, sender) {
-        let client = new ftpClient();
-        let waitForTimeout = true;
+        let client = new ftp.Client(15000);
+        client.ftp.verbose = true;
+        client.ftp.log = this.connectionDebugger;
+
         let ftpPassword = deploymentConfig.password;
         let account = slug(siteName);
         let secureConnection = false;
@@ -483,85 +508,66 @@ class FTP {
                 user: deploymentConfig.username,
                 password: ftpPassword,
                 rejectUnauthorized: deploymentConfig.rejectUnauthorized
-            },
-            connTimeout: 10000,
-            pasvTimeout: 10000
+            }
         };
 
         let testFilePath = normalizePath(path.join(app.sitesDir, siteName, 'input', 'publii.test'));
         fs.writeFileSync(testFilePath, 'It is a test file. You can remove it.');
-        client.connect(connectionParams);
 
-        client.on('ready', () => {
-            waitForTimeout = false;
+        // Connection timeout is handled by the client itself (new ftp.Client(15000))
+        try {
+            await client.access(connectionParams);
+        } catch (err) {
+            sender.send('app-deploy-test-error', {
+                message: stripTags((err.message || err).toString())
+            });
 
-            client.put(
-                normalizePath(testFilePath),
-                normalizePath(path.join(deploymentConfig.path, 'publii.test')),
-                (err) => {   
-                    if (err) {
-                        sender.send('app-deploy-test-write-error');
+            if (fs.existsSync(testFilePath)) {
+                fs.unlinkSync(testFilePath);
+            }
 
-                        if (fs.existsSync(testFilePath)) {
-                            fs.unlinkSync(testFilePath);
-                        }
+            client.close();
+            return;
+        }
 
-                        client.destroy();
-                        return;   
-                    }
-                    
-                    client.delete(
-                        normalizePath(path.join(deploymentConfig.path, 'publii.test')),
-                        (err) => {
-                            if (err) {
-                                sender.send('app-deploy-test-write-error');
-                                
-                                if (fs.existsSync(testFilePath)) {
-                                    fs.unlinkSync(testFilePath);
-                                }
+        try {
+            await client.uploadFrom(normalizePath(testFilePath), normalizePath(path.join(deploymentConfig.path, 'publii.test')));
+        } catch (err) {
+            sender.send('app-deploy-test-write-error');
 
-                                client.destroy();
-                                return;
-                            }
+            if (fs.existsSync(testFilePath)) {
+                fs.unlinkSync(testFilePath);
+            }
 
-                            sender.send('app-deploy-test-success');
-                            
-                            if (fs.existsSync(testFilePath)) {
-                                fs.unlinkSync(testFilePath);
-                            }
+            client.close();
+            return; 
+        }
 
-                            client.destroy();
-                        }
-                    );
-                }
-            );
-        });
+        try {
+            await client.remove(normalizePath(path.join(deploymentConfig.path, 'publii.test')));
+        } catch (err) {
+            sender.send('app-deploy-test-write-error');
+            
+            if (fs.existsSync(testFilePath)) {
+                fs.unlinkSync(testFilePath);
+            }
 
+            client.close();
+            return;
+        }
+
+        sender.send('app-deploy-test-success');
+            
         if (fs.existsSync(testFilePath)) {
             fs.unlinkSync(testFilePath);
         }
 
-        client.on('error', function(err) {
-            if(waitForTimeout) {
-                waitForTimeout = false;
-                client.destroy();
-                sender.send('app-deploy-test-error', { 
-                    message: stripTags((err.message).toString())
-                });
-            }
-        });
-
-        setTimeout(function() {
-            if(waitForTimeout === true) {
-                client.destroy();
-                sender.send('app-deploy-test-error');
-            }
-        }, 15000);
+        client.close();
     }
 
     connectionDebugger(message) {
-        if(message.indexOf("[connection] > 'PASS ") > -1) {
-            message = '[connection] > PASS ******************************';
+        if(message.indexOf("PASS ") > -1) {
+            message = '> PASS ******************************';
         }
 
         message = `[${ new Date().toUTCString() }] ${message}`;
