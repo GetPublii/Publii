@@ -65,6 +65,7 @@ module.exports = function (themeConfig) {
         'merriweathersans': { hasItalic: true },
         'montserrat': { hasItalic: true },
         'mulish': { hasItalic: true },
+        'newsreader': { hasItalic: true },
         'nunito': { hasItalic: true },
         'orbitron': { hasItalic: false },
         'oswald': { hasItalic: false },

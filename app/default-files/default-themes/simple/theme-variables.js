@@ -399,6 +399,12 @@ let fontParams = {
       weight: '200 1000',
       hasItalic: true
     },
+    'newsreader': {
+      name: 'Newsreader',
+      family: '\'Newsreader\', serif',
+      weight: '200 800',
+      hasItalic: true
+    },
     'nunito': {
       name: 'Nunito',
       family: '\'Nunito\', sans-serif',
