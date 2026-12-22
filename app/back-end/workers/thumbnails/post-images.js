@@ -40,8 +40,22 @@ process.on('message', async function(msg){
             }
         }
 
-        image = new Image(appInstance, imageData);
-        result = image.save(false);
+        try {
+            image = new Image(appInstance, imageData);
+            result = image.save(false);
+        } catch (error) {
+            process.send({
+                type: 'finished',
+                result: {
+                    error: true,
+                    translation: 'core.images.imageUnprocessable',
+                    file: typeof imageData.path === 'string' ? path.basename(imageData.path) : ''
+                }
+            });
+
+            setTimeout(() => process.exit(), 1000);
+            return;
+        }
     } else if(msg.type == 'start-regenerating') {
         if(!result.newPath) {
             // When process is ready - finish it by sending a proper event

@@ -78,6 +78,30 @@ class ImageUploaderEvents {
         });
     }
 
+    isValidUploadRequest(appInstance, imageData) {
+        if (!imageData || typeof imageData !== 'object') {
+            return false;
+        }
+
+        if (!isValidDirSegment(imageData.site) ||
+            !Object.prototype.hasOwnProperty.call(appInstance.sites, imageData.site)) {
+            return false;
+        }
+
+        if (typeof imageData.path !== 'string' ||
+            imageData.path.length === 0 ||
+            imageData.path.indexOf('\0') !== -1 ||
+            !path.isAbsolute(imageData.path)) {
+            return false;
+        }
+
+        if (imageData.imageType === 'pluginImages' && !isValidDirSegment(imageData.pluginDir)) {
+            return false;
+        }
+
+        return true;
+    }
+
     uploadImage(appInstance, imageData) {
         return new Promise(resolve => {
             let imageProcess;
@@ -95,6 +119,11 @@ class ImageUploaderEvents {
                 finished = true;
                 resolve(result);
             };
+
+            if (!this.isValidUploadRequest(appInstance, imageData)) {
+                finish(failure);
+                return;
+            }
 
             try {
                 imageProcess = childProcess.fork(__dirname + '/../workers/thumbnails/post-images');

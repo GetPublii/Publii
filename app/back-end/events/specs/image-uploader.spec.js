@@ -38,7 +38,7 @@ function createHarness() {
                 };
             }
 
-            if (name === '../image.js' || name === '../helpers/path-validator.js') {
+            if (name === '../image.js') {
                 return {};
             }
 
@@ -47,7 +47,7 @@ function createHarness() {
     };
     const source = fs.readFileSync(path.resolve(__dirname, '../image-uploader.js'), 'utf8');
     vm.runInNewContext(source, context);
-    new context.module.exports({ appConfig: {}, appDir: '/app', sitesDir: '/sites' });
+    new context.module.exports({ appConfig: {}, appDir: '/app', sitesDir: '/sites', sites: { 'test-site': {} } });
 
     return { invokeHandlers, eventHandlers, workers };
 }
@@ -56,8 +56,8 @@ describe('Image upload request isolation', function () {
     it('returns out-of-order results to the correct upload without broadcasting them', async function () {
         const { invokeHandlers, workers } = createHarness();
         const upload = invokeHandlers.get('app-image:upload');
-        const first = upload({}, { path: '/source/first.png' });
-        const second = upload({}, { path: '/source/second.png' });
+        const first = upload({}, { site: 'test-site', path: '/source/first.png' });
+        const second = upload({}, { site: 'test-site', path: '/source/second.png' });
         const firstResult = { baseImage: { newPath: '/target/first.png' } };
         const secondResult = { baseImage: { newPath: '/target/second.png' } };
 
@@ -80,8 +80,8 @@ describe('Image upload request isolation', function () {
                 send: (...args) => replies.push(args)
             }
         };
-        const modern = invokeHandlers.get('app-image:upload')(event, { path: '/field.png' });
-        const legacy = eventHandlers.get('app-image-upload')(event, { path: '/editor.png' });
+        const modern = invokeHandlers.get('app-image:upload')(event, { site: 'test-site', path: '/field.png' });
+        const legacy = eventHandlers.get('app-image-upload')(event, { site: 'test-site', path: '/editor.png' });
         const modernResult = { baseImage: { newPath: '/target/field.png' } };
         const legacyResult = { baseImage: { newPath: '/target/editor.png' } };
 
@@ -98,7 +98,7 @@ describe('Image upload request isolation', function () {
     for (const eventName of ['error', 'exit', 'disconnect']) {
         it('finishes with an error when the worker reports ' + eventName, async function () {
             const { invokeHandlers, workers } = createHarness();
-            const promise = invokeHandlers.get('app-image:upload')({}, { path: '/source/photo.png' });
+            const promise = invokeHandlers.get('app-image:upload')({}, { site: 'test-site', path: '/source/photo.png' });
             workers[0].emit(eventName, new Error('worker failed'));
             const result = await promise;
             assert.equal(result.error, true);
@@ -108,7 +108,7 @@ describe('Image upload request isolation', function () {
 
     it('passes validation errors through without replacing their translation', async function () {
         const { invokeHandlers, workers } = createHarness();
-        const promise = invokeHandlers.get('app-image:upload')({}, { path: '/source/file.pdf' });
+        const promise = invokeHandlers.get('app-image:upload')({}, { site: 'test-site', path: '/source/file.pdf' });
         const failure = {
             error: true,
             translation: 'core.images.invalidImageFile',
@@ -116,5 +116,29 @@ describe('Image upload request isolation', function () {
         };
         workers[0].emit('message', { type: 'finished', result: failure });
         assert.equal(await promise, failure);
+    });
+
+    it('rejects requests escaping the website media directory without starting a worker', async function () {
+        const { invokeHandlers, workers } = createHarness();
+        const upload = invokeHandlers.get('app-image:upload');
+        const valid = { site: 'test-site', path: '/source/photo.png', imageType: 'pluginImages', pluginDir: 'my-plugin' };
+
+        for (const override of [
+            { pluginDir: '../../../../outside' },
+            { pluginDir: 'nested/dir' },
+            { pluginDir: undefined },
+            { site: '../test-site' },
+            { site: 'unknown-site' },
+            { site: undefined },
+            { path: 'relative/photo.png' },
+            { path: '' },
+            { path: null }
+        ]) {
+            const result = await upload({}, { ...valid, ...override });
+            assert.equal(result.error, true);
+        }
+
+        assert.equal((await upload({}, null)).error, true);
+        assert.equal(workers.length, 0);
     });
 });

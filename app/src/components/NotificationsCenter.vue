@@ -116,7 +116,7 @@
                                 <div 
                                     v-if="notifications.publii.description"
                                     class="notification-item-desc">
-                                    <p v-html="notifications.publii.description"></p>
+                                    <p>{{ notifications.publii.description }}</p>
                                 </div>
                             </div>
                         </div>
@@ -202,7 +202,7 @@
                                     <div
                                         v-if="theme.description"
                                         class="notification-item-desc">
-                                        <p v-html="theme.description"></p>
+                                        <p>{{ theme.description }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -291,7 +291,7 @@
                                     <div
                                         v-if="plugin.description"
                                         class="notification-item-desc">
-                                        <p v-html="plugin.description"></p>
+                                        <p>{{ plugin.description }}</p>
                                     </div>
                                 </div>
                             </div>

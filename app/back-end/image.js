@@ -10,6 +10,7 @@ const sizeOf = require('./helpers/image-size.js');
 const normalizePath = require('normalize-path');
 const Themes = require('./themes.js');
 const Utils = require('./helpers/utils.js');
+const PathValidator = require('./helpers/path-validator.js');
 const slug = require('./helpers/slug');
 const getJimp = require('./helpers/jimp-webp.js');
 const sharpQueue = require('./helpers/sharp-queue.js');
@@ -126,6 +127,18 @@ class Image extends Model {
 
             if (this.imageType === 'galleryImages') {
                 galleryDirPath = path.join(this.siteDir, 'input', 'media', 'posts', (this.id).toString(), 'gallery');
+            }
+        }
+
+        if (!PathValidator.isValidDirSegment(this.site)) {
+            throw new Error('Invalid website name');
+        }
+
+        let mediaDir = path.join(this.siteDir, 'input', 'media');
+
+        for (let targetDir of [dirPath, galleryDirPath, responsiveDirPath]) {
+            if (targetDir !== '' && !PathValidator.resolveValidPath(mediaDir, targetDir)) {
+                throw new Error('Invalid image destination');
             }
         }
 

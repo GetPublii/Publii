@@ -704,6 +704,10 @@ class App {
             }
         });
 
+        win.webContents.on('will-navigate', event => {
+            event.preventDefault();
+        });
+
         win.loadURL('file:///' + this.basedir + '/dist/index.html');
 
         // Keyboard shortcut listener
