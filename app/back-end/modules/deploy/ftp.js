@@ -199,12 +199,39 @@ class FTP {
         }, 1000);
     }
 
+    /**
+     * Checks if the remote file is missing, using SIZE - a command which needs the control connection only.
+     * Returns false also when the server is unable to answer (e.g. it does not support SIZE).
+     */
+    async remoteFileIsMissing (remotePath) {
+        try {
+            await this.connection.size(remotePath);
+            return false;
+        } catch (err) {
+            if (this.connection.closed) {
+                throw err;
+            }
+
+            return err.code === 550;
+        }
+    }
+
     async downloadFilesList() {
+        let remoteFilesListPath = normalizePath(path.join(this.deployment.outputDir, 'files.publii.json'));
+
         try {
             await this.acquireConnection();
+
+            // Some servers reset the already opened data connection when the requested file does not exist
+            // (always the case during the first synchronization) - it closes the whole client, so the file
+            // is checked before the download and its lack is handled like any other download error
+            if (await this.remoteFileIsMissing(remoteFilesListPath)) {
+                throw new Error('files.publii.json does not exist on the server');
+            }
+
             await this.connection.downloadTo(
                 normalizePath(path.join(this.deployment.configDir, 'remote-files.json')),
-                normalizePath(path.join(this.deployment.outputDir, 'files.publii.json'))
+                remoteFilesListPath
             );
             this.releaseConnection();
             let fileToCompare = FileHelper.readFileSync(normalizePath(path.join(this.deployment.configDir, 'remote-files.json')));
