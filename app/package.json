@@ -56,7 +56,7 @@
     "mime": "3.0.0",
     "moment": "2.31.0",
     "normalize-path": "3.0.0",
-    "parse5": "7.3.0",
+    "parse5": "8.1.1",
     "prismjs": "1.30.0",
     "sharp": "0.35.5",
     "slug": "0.9.4",
@@ -78,6 +78,7 @@
     "node-abi": "4.43.0"
   },
   "overrides": {
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
   }
 }
