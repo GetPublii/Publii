@@ -1,0 +1,8 @@
+{
+	"name": "Arabic - default",
+	"version": "1.0.0",
+	"author": "Moamen Abdulraouf Mansour",
+	"publiiSupport": "0.48.0",
+    "momentLocale": "ar",
+    "wysiwygTranslation": true
+}
