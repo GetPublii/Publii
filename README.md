@@ -3,6 +3,14 @@
 [![GPLv3 license](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://github.com/GetPublii/Publii/blob/master/LICENSE)
  [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/GetPublii/Publii/graphs/commit-activity) [![OpenCollective](https://opencollective.com/publii/backers/badge.svg)](https://opencollective.com/publii/) ![Open Source Love svg1](https://badges.frapsoft.com/os/v1/open-source.svg?v=103)
 
+<a href="https://saasisdead.si/wordpress-com/publii" target="_blank" rel="noopener">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://saasisdead.si/badge/project/wordpress-com/publii.svg?theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://saasisdead.si/badge/project/wordpress-com/publii.svg?theme=light" />
+    <img alt="#4 WordPress.com Alternative — SaaS is dead" src="https://saasisdead.si/badge/project/wordpress-com/publii.svg?theme=light" height="64" />
+  </picture>
+</a>
+
 
 
 
