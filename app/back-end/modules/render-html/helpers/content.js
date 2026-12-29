@@ -220,10 +220,12 @@ class ContentHelper {
         length = parseInt(length, 10);
         text = text.replace(/\<script\>\/\/ \<\!\[CDATA\[/g, '<script>');
         text = text.replace(/\/\/ \]\]\>\<\/script\>/g, '</script>');
-        text = text.replace(/\<div class="post__toc"\>[\s\S]*?\<\/div\>/gmi, ''); // Remove ToC
-        text = text.replace(/<script>[\s\S]*?<\/script>/gmi, ''); // Remove scripts
+        text = text.replace(/<div\b[^>]*?\sclass="(?:[^"]*\s)?post__toc(?:\s[^"]*)?"[^>]*>[\s\S]*?<\/div>/gi, ' '); // Remove ToC
+        text = text.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' '); // Remove scripts and styles
+        text = text.replace(/<div class="pec-overlay is-active"[\s\S]*?<\/button>/gi, ' '); // Remove embed consent overlays
+        text = text.replace(/<figcaption\b[^>]*>[\s\S]*?<\/figcaption>/gi, ' '); // Remove captions
         text = text.replace(/\r?\n/g, ' '); // Replace newline characters with spaces
-        text = text.replace(/<\/p>.*?<p/gi, '</p> <p'); // Replace paragraphs spaces into real space
+        text = text.replace(/<\/?(?:p|div|ul|ol|li|dl|dt|dd|pre|h[1-6]|hr|blockquote|figure|table|caption|tr|th|td|section|article|aside|header|footer|details|summary)\b[^>]*>/gi, ' $&'); // Separate text of the block elements
         text = text.replace(/<br.*?>/gi, ' '); // Replace BR tags with spaces
         text = text.replace(/<publii-non-amp>[\s\S]*?<\/publii-non-amp>/gmi, ''); // Remove conditional content
         text = text.replace(/<publii-amp>[\s\S]*?<\/publii-amp>/gmi, ''); // Remove conditional content
