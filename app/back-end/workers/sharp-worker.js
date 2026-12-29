@@ -74,13 +74,12 @@ function runJob(job) {
         };
     }
 
-    let pipeline = sharp(originalPath);
-
-    if (format === 'webp' || format === 'avif') {
-        pipeline = pipeline.autoOrient();
-    }
-
-    pipeline = pipeline.withMetadata().resize(width, height, resizeOptions);
+    // The requested size refers to the displayed image, so the EXIF orientation
+    // has to be applied before resizing for every output format.
+    let pipeline = sharp(originalPath)
+        .autoOrient()
+        .withMetadata()
+        .resize(width, height, resizeOptions);
 
     if (format === 'webp') {
         let webpConfig = webpLossless
